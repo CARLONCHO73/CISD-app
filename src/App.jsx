@@ -4717,8 +4717,11 @@ function PantallaAsistencia({ curso, alumnos, diasCurso, diasClaseConfig, onAlte
   );
 }
 
-function PantallaRecuperatorio({ instancia, curso, alumnos, notaAprobacion, onCambiarNotaRecuperatorio, onCerrar, tourVisto, onMarcarTourVisto }) {
+function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaAprobacion, promedioAuto, onCambiarNotaRecuperatorio, onCerrar, tourVisto, onMarcarTourVisto }) {
   const esDiciembre = instancia === "diciembre";
+  // La nota anual que cuenta es la que se ve en la Planilla: la cargada a mano
+  // o, si el promedio automático está activo, la calculada.
+  const alumnos = alumnosCrudos.map((a) => ({ ...a, notasOficiales: notasConPromedios(a.notasOficiales, promedioAuto).valores }));
   const alumnosFiltrados = alumnos.filter((a) => (esDiciembre ? estaEnListaDiciembre(a, notaAprobacion) : estaEnListaFebrero(a, notaAprobacion)));
   const [tourActivo, setTourActivo] = useState(!tourVisto);
   const refFila = useRef(null);
@@ -6681,6 +6684,7 @@ function PantallaAula({ colegio, curso, alumnos, onAgregarAlumno, onBorrarAlumno
           curso={curso}
           alumnos={alumnos}
           notaAprobacion={notaAprobacion}
+          promedioAuto={promedioAuto}
           onCambiarNotaRecuperatorio={onCambiarNotaRecuperatorio}
           onCerrar={() => setRecuperatorioAbierto(null)}
           tourVisto={!!(tourVistoPorPantalla || {}).recuperatorio}
