@@ -4720,7 +4720,7 @@ function PantallaAsistencia({ curso, alumnos, diasCurso, diasClaseConfig, onAlte
   );
 }
 
-function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaAprobacion, promedioAuto, onCambiarNotaRecuperatorio, onAbrirFicha, onCerrar, tourVisto, onMarcarTourVisto }) {
+function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaAprobacion, promedioAuto, onCambiarNotaRecuperatorio, onAbrirFicha, onIrADiciembre, onCerrar, tourVisto, onMarcarTourVisto }) {
   const esDiciembre = instancia === "diciembre";
   // La nota anual que cuenta es la que se ve en la Planilla: la cargada a mano
   // o, si el promedio automático está activo, la calculada.
@@ -4797,6 +4797,20 @@ function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaA
       )}
 
       <BotonVolverFlotante onVolver={onCerrar} zIndex={65} />
+      {!esDiciembre && onIrADiciembre && (
+        <button
+          onClick={onIrADiciembre}
+          aria-label="Ir a la planilla de Diciembre"
+          style={{
+            position: "fixed", right: 18, bottom: 22, height: 52, padding: "0 18px", borderRadius: 999,
+            border: "none", background: COLORS.ochre, color: COLORS.white, display: "flex",
+            alignItems: "center", gap: 7, boxShadow: "0 8px 20px rgba(21,53,49,0.4)",
+            cursor: "pointer", zIndex: 65, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14.5, fontWeight: 600,
+          }}
+        >
+          <ChevronLeft size={18} strokeWidth={2.4} /> Diciembre
+        </button>
+      )}
     </div>
   );
 }
@@ -6691,6 +6705,7 @@ function PantallaAula({ colegio, curso, alumnos, onAgregarAlumno, onBorrarAlumno
           promedioAuto={promedioAuto}
           onCambiarNotaRecuperatorio={onCambiarNotaRecuperatorio}
           onAbrirFicha={onAbrirFicha}
+          onIrADiciembre={() => setRecuperatorioAbierto("diciembre")}
           onCerrar={() => setRecuperatorioAbierto(null)}
           tourVisto={!!(tourVistoPorPantalla || {}).recuperatorio}
           onMarcarTourVisto={() => onMarcarTourVistoPantalla("recuperatorio")}
