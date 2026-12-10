@@ -4091,7 +4091,7 @@ function ResumenRecuperatorio({ resumen }) {
 // de nota. El botón activo se pinta en rojo; la celda de nota se pinta
 // entera roja o verde según aprobación, con el número en negro y en
 // negrita.
-function FilaDiciembre({ alumno, notaAprobacion, onCambiar }) {
+function FilaDiciembre({ alumno, notaAprobacion, onCambiar, onAbrirFicha }) {
   const colorNombre = alumno.genero === "M" ? COLORS.nombreM : COLORS.nombreF;
   const dic = estadoDiciembre(alumno);
   const esAusente = dic.tipo === "ausente";
@@ -4101,7 +4101,10 @@ function FilaDiciembre({ alumno, notaAprobacion, onCambiar }) {
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderBottom: `1px solid ${COLORS.line}`, background: COLORS.white }}>
-      <div style={{ flex: 1, minWidth: 0, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14.5, fontWeight: 700, color: colorNombre, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+      <div
+        onClick={onAbrirFicha}
+        style={{ flex: 1, minWidth: 0, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14.5, fontWeight: 700, color: colorNombre, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: onAbrirFicha ? "pointer" : "default" }}
+      >
         {alumno.nombre}
       </div>
       <button
@@ -4717,7 +4720,7 @@ function PantallaAsistencia({ curso, alumnos, diasCurso, diasClaseConfig, onAlte
   );
 }
 
-function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaAprobacion, promedioAuto, onCambiarNotaRecuperatorio, onCerrar, tourVisto, onMarcarTourVisto }) {
+function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaAprobacion, promedioAuto, onCambiarNotaRecuperatorio, onAbrirFicha, onCerrar, tourVisto, onMarcarTourVisto }) {
   const esDiciembre = instancia === "diciembre";
   // La nota anual que cuenta es la que se ve en la Planilla: la cargada a mano
   // o, si el promedio automático está activo, la calculada.
@@ -4773,6 +4776,7 @@ function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaA
                     alumno={al}
                     notaAprobacion={notaAprobacion}
                     onCambiar={(valor) => onCambiarNotaRecuperatorio(al.id, instancia, valor)}
+                    onAbrirFicha={() => { onCerrar(); onAbrirFicha(al); }}
                   />
                 ) : (
                   <FilaFebrero
@@ -6686,6 +6690,7 @@ function PantallaAula({ colegio, curso, alumnos, onAgregarAlumno, onBorrarAlumno
           notaAprobacion={notaAprobacion}
           promedioAuto={promedioAuto}
           onCambiarNotaRecuperatorio={onCambiarNotaRecuperatorio}
+          onAbrirFicha={onAbrirFicha}
           onCerrar={() => setRecuperatorioAbierto(null)}
           tourVisto={!!(tourVistoPorPantalla || {}).recuperatorio}
           onMarcarTourVisto={() => onMarcarTourVistoPantalla("recuperatorio")}
