@@ -1073,6 +1073,54 @@ function calcularAvisoColegio(institucionId, periodos) {
   return candidatos[0] || null;
 }
 
+// Para qué período(s) cuenta una entrega: el primero cuya ventana esté abierta
+// (desde 14 días antes hasta 30 días después de su fecha límite, la misma
+// ventana del aviso) y que esa materia todavía no tenga entregado. Si varios
+// períodos vencen el mismo día, una sola entrega los cubre a todos.
+function elegirClavesDeEntrega(periodos, clavesYaEntregadas, ahora) {
+  const hoy = parseFechaISO(fechaISOLocal(ahora));
+  const ventanaAbierta = (p) => {
+    const f = parseFechaISO(p.fecha);
+    const abre = new Date(f);
+    abre.setDate(abre.getDate() - DIAS_AVISO_AMBAR);
+    const cierra = new Date(f);
+    cierra.setDate(cierra.getDate() + DIAS_VENCIDO_MAX);
+    return hoy >= abre && hoy <= cierra;
+  };
+  const ordenados = periodos
+    .filter((p) => p.fecha && CLAVES_PERIODOS_FECHA.includes(p.clave))
+    .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : CLAVES_PERIODOS_FECHA.indexOf(a.clave) - CLAVES_PERIODOS_FECHA.indexOf(b.clave)));
+  const primero = ordenados.find((p) => ventanaAbierta(p) && !clavesYaEntregadas.has(p.clave));
+  if (!primero) return [];
+  return ordenados.filter((p) => p.fecha === primero.fecha && !clavesYaEntregadas.has(p.clave)).map((p) => p.clave);
+}
+
+// Anota la entrega en institucional_entregas. Si algo falla no se avisa ni se
+// traba nada: la planilla ya se compartió igual.
+async function registrarEntregaPeriodo(materiaId, institucionId) {
+  try {
+    const { data: periodos } = await supabase
+      .from("institucional_periodos")
+      .select("clave, fecha")
+      .eq("institucion_id", institucionId)
+      .in("clave", CLAVES_PERIODOS_FECHA)
+      .not("fecha", "is", null);
+    if (!periodos || periodos.length === 0) return;
+    const { data: previas } = await supabase
+      .from("institucional_entregas")
+      .select("periodo_clave")
+      .eq("materia_id", materiaId);
+    const yaEntregadas = new Set((previas || []).map((x) => x.periodo_clave));
+    const claves = elegirClavesDeEntrega(periodos, yaEntregadas, new Date());
+    if (claves.length === 0) return;
+    await supabase
+      .from("institucional_entregas")
+      .upsert(claves.map((c) => ({ materia_id: materiaId, periodo_clave: c })), { onConflict: "materia_id,periodo_clave", ignoreDuplicates: true });
+  } catch (e) {
+    /* sin registro de esta entrega; la planilla se compartió igual */
+  }
+}
+
 function FilaEntidad({ Icono, titulo, subtitulo, onAbrir, onRenombrar, onEliminar, advertencia, aviso }) {
   const [modo, setModo] = useState("normal");
   const [valor, setValor] = useState(titulo);
@@ -4842,7 +4890,10 @@ function PantallaPlanillaNotas({ colegio, curso, alumnos, notaAprobacion, onCamb
     setCompartiendo(false);
     if (!error) {
       setCompartidoEn(new Date().toISOString());
-      if (colegio.institucionalId) marcarPlanillaCompartida(colegio.institucionalId);
+      if (colegio.institucionalId) {
+        marcarPlanillaCompartida(colegio.institucionalId);
+        registrarEntregaPeriodo(materiaIdInstitucional, colegio.institucionalId);
+      }
     }
   }
 
