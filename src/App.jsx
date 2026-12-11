@@ -3173,16 +3173,17 @@ function TablaNotasOficiales({ notas, notaAprobacion, onCambiar, columnas = COLU
           </div>
         )}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", border: `1px solid ${COLORS.line}`, borderRadius: 10, overflow: "hidden" }}>
-        {columnas.map((c) => (
-          <div key={c.key + "-h"} style={{ background: ESTILO_TIPO_NOTA[c.tipo].header, color: COLORS.white, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 9.5, fontWeight: 600, textAlign: "center", padding: "5px 1px", lineHeight: 1.15 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", border: `1px solid ${LINEA_PLANILLA}`, borderRadius: 10, overflow: "hidden" }}>
+        {columnas.map((c, idx) => (
+          <div key={c.key + "-h"} style={{ background: ESTILO_TIPO_NOTA[c.tipo].header, color: COLORS.white, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 9.5, fontWeight: 600, textAlign: "center", padding: "5px 1px", lineHeight: 1.15, borderLeft: idx > 0 ? `1px solid ${LINEA_ENCABEZADO}` : "none" }}>
             {c.label}
           </div>
         ))}
-        {columnas.map((c) => {
+        {columnas.map((c, idx) => {
           const valor = valores[c.key] || "";
           const esCalculada = calculadas.has(c.key);
           const { background, color } = estiloCeldaOficial(c.tipo, valor, notaAprobacion);
+          const esClave = c.tipo === "cuat" || c.tipo === "nota";
           return (
             <input
               key={c.key + "-v"}
@@ -3191,11 +3192,11 @@ function TablaNotasOficiales({ notas, notaAprobacion, onCambiar, columnas = COLU
               onBlur={(e) => { if (esMarcaAusente(e.target.value)) onCambiar(c.key, "Aus"); }}
               style={{
                 width: "100%", boxSizing: "border-box", textAlign: "center", border: "none",
-                borderTop: `1px solid ${COLORS.line}`, background,
-                fontFamily: "'IBM Plex Mono', monospace", fontSize: 13.5,
+                borderTop: `1px solid ${LINEA_PLANILLA}`, borderLeft: idx > 0 ? `1px solid ${LINEA_PLANILLA}` : "none", background,
+                fontFamily: "'IBM Plex Mono', monospace", fontSize: esClave ? 15.5 : 13.5,
                 fontWeight: esCalculada ? 500 : 700, fontStyle: esCalculada ? "italic" : "normal",
                 color: esCalculada ? COLORS.inkSoft : color,
-                padding: "6px 1px", minWidth: 0,
+                padding: esClave ? "5px 1px" : "6px 1px", minWidth: 0,
               }}
             />
           );
@@ -3935,7 +3936,7 @@ function CeldaNotaOficial({ valor, tipo, notaAprobacion, onIntentarCambiar, calc
       style={{
         width: "100%", boxSizing: "border-box", textAlign: "center", border: "none",
         borderTop: `1px solid ${LINEA_PLANILLA}`, borderLeft: `1px solid ${LINEA_PLANILLA}`, background,
-        fontFamily: "'IBM Plex Mono', monospace", fontSize: 13,
+        fontFamily: "'IBM Plex Mono', monospace", fontSize: (tipo === "cuat" || tipo === "nota") ? 15 : 13,
         fontWeight: calculado && !editando ? 500 : 700, fontStyle: calculado && !editando ? "italic" : "normal",
         color: calculado && !editando ? COLORS.inkSoft : color,
         height: 31, padding: "0 2px", minWidth: 0, cursor: soloLectura ? "default" : "text",
@@ -5257,9 +5258,10 @@ function construirBloqueAlumnoHTML({ alumno, colegio, curso, cuatrimestres, crit
         const encabezados = cols.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("");
         const valores = cols.map((c) => {
           const valor = notasFinales[c.key] || "";
-          if (!valor) return `<td class="muted">—</td>`;
+          const claseGrande = (c.tipo === "cuat" || c.tipo === "nota") ? "td-grande" : "";
+          if (!valor) return `<td class="muted ${claseGrande}">—</td>`;
           const sufijo = calculadas.has(c.key) ? ` <span class="prom-marca">(prom.)</span>` : "";
-          return `<td style="color:${colorNota(valor, notaAprobacion)};font-weight:700;">${escapeHtml(valor)}${sufijo}</td>`;
+          return `<td class="${claseGrande}" style="color:${colorNota(valor, notaAprobacion)};font-weight:700;">${escapeHtml(valor)}${sufijo}</td>`;
         }).join("");
         interno += `<div class="bloque-item"><div class="criterio-nombre">Planilla de Calificaciones</div>
           <table class="tabla-notas-oficiales"><tr>${encabezados}</tr><tr>${valores}</tr></table></div>`;
@@ -5362,10 +5364,13 @@ function construirHTMLPlanillaCompleta({ colegio, curso, alumnos, columnas, nota
     <div class="membrete-emitido">Emitido ${fechaEmision}</div>
   </div>
 </div>
-` : `
-<h1>Planilla de Calificaciones</h1>
-<div class="meta">${escapeHtml(colegio.nombre)} · ${escapeHtml(curso.nombre)}${curso.materia ? " · " + escapeHtml(curso.materia) : ""} · Emitido ${fechaEmision}</div>
-`;
+` : "";
+  const tituloSolo = membrete ? "" : `<h1>Planilla de Calificaciones</h1>`;
+  // Todo lo que va dentro de <thead> se repite arriba de cada hoja al imprimir.
+  const cabeceraRepetida = membrete
+    ? encabezadoHTML
+    : `<div class="linea-datos"><span><b>${escapeHtml(colegio.nombre)}</b>${curso.materia ? " · " + escapeHtml(curso.materia) : ""} · <b>${escapeHtml(curso.nombre)}</b></span><span class="linea-datos-der">Ciclo lectivo ${cicloLectivo} · Emitido ${fechaEmision}</span></div>`;
+  const totalColumnas = 2 + columnas.length + 3;
 
 
   // Ancho de la columna "Alumno", calculado según el nombre más largo del
@@ -5377,7 +5382,7 @@ function construirHTMLPlanillaCompleta({ colegio, curso, alumnos, columnas, nota
     const { valores } = notasConPromedios(al.notasOficiales, promedioAuto);
     const celdas = columnas.map((c) => {
       const valor = valores[c.key] || "";
-      const claseCuat = c.tipo === "cuat" ? " td-cuat" : "";
+      const claseCuat = (c.tipo === "cuat" ? " td-cuat" : "") + ((c.tipo === "cuat" || c.tipo === "nota") ? " td-grande" : "");
       if (!valor) return `<td class="celda-vacia${claseCuat}">—</td>`;
       if (esMarcaAusente(valor)) return `<td class="${claseCuat.trim()}" style="color:${COLORS.notaRoja};font-weight:700;">Aus</td>`;
       const color = valor !== "" ? colorNota(valor, notaAprobacion) : COLORS.ink;
@@ -5425,6 +5430,12 @@ function construirHTMLPlanillaCompleta({ colegio, curso, alumnos, columnas, nota
   .celda-raya { color: #bbb; }
   .celda-pendiente { color: #bbb; }
   .th-cuat { background: #234a3e; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .td-grande { font-size: 11pt; line-height: 10pt; }
+  td.cab { border: none; padding: 0; width: auto; text-align: left; font-weight: normal; background: none; }
+  .linea-datos { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 11pt; color: #333; border-bottom: 1.5px solid #666; padding: 2px 0 6px 0; margin-bottom: 8px; }
+  .linea-datos b { color: ${COLORS.pineDark}; font-size: 12pt; }
+  .linea-datos-der { font-size: 10pt; white-space: nowrap; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
   .td-cuat { background: #D9E8DE; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .membrete { display: flex; align-items: center; gap: 12px; margin-bottom: 3px; }
   .membrete-escudo { width: 100px; height: 100px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
@@ -5456,10 +5467,16 @@ function construirHTMLPlanillaCompleta({ colegio, curso, alumnos, columnas, nota
   <button onclick="cambiarZoomPlanilla(10)">+</button>
 </div>
 <div class="hoja">
-${encabezadoHTML}
+${tituloSolo}
 <table>
+<colgroup><col style="width:24px" /><col style="width:${anchoNombrePx}px" />${columnas.map(() => `<col style="width:44px" />`).join("")}<col style="width:44px" /><col style="width:44px" /><col style="width:44px" /></colgroup>
+<thead>
+<tr><td class="cab" colspan="${totalColumnas}">${cabeceraRepetida}</td></tr>
 <tr><th></th><th>Alumno</th>${encabezados}${encabezadosExtra}</tr>
+</thead>
+<tbody>
 ${filas}
+</tbody>
 </table>
 </div>
 <script>
@@ -5501,6 +5518,7 @@ function construirHTMLInformes({ alumnosSeleccionados, colegio, curso, cuatrimes
   .tabla-columnas td.columna-nota { vertical-align: top; width: 22%; padding: 0 0 0 8px; border-left: 1px solid #e2e2e2; }
   .tabla-notas-oficiales { border-collapse: collapse; margin-top: 2px; }
   .tabla-notas-oficiales th, .tabla-notas-oficiales td { border: 1px solid #ddd; padding: 2px 5px; font-size: 8.5pt; text-align: center; }
+  .tabla-notas-oficiales td.td-grande { font-size: 10pt; line-height: 9.5pt; }
   .tabla-notas-oficiales th { background: #eee; color: #555; font-weight: 600; }
   .tabla-notas-oficiales td.muted { color: #999; font-style: italic; }
   .prom-marca { font-style: italic; font-weight: 400; font-size: 7.5pt; }
