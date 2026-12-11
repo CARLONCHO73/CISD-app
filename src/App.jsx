@@ -3117,7 +3117,9 @@ function promedioNotas(a, b) {
   const na = esMarcaAusente(a) ? 0 : parseNota(a);
   const nb = esMarcaAusente(b) ? 0 : parseNota(b);
   if (na === null || nb === null) return "";
-  return ((na + nb) / 2).toFixed(1).replace(".", ",");
+  const texto = ((na + nb) / 2).toFixed(1);
+  // Si el promedio es entero, se muestra sin decimales (5 en vez de 5,0).
+  return (texto.endsWith(".0") ? texto.slice(0, -2) : texto).replace(".", ",");
 }
 
 // Dadas las notas cargadas a mano de un alumno, arma los valores a mostrar
