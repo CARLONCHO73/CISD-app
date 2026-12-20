@@ -3,7 +3,7 @@ import { supabase } from "./lib/supabaseClient.js";
 import {
   Hand, ClipboardCheck, Folder, Smile, StickyNote, Search, ClipboardList,
   SlidersHorizontal, Plus, GraduationCap, School, ChevronLeft, ChevronRight, UserPlus,
-  MoreVertical, HelpCircle, Printer, CalendarDays, Mail, Share2,
+  MoreVertical, HelpCircle, Printer, CalendarDays, Mail, Share2, X,
 } from "lucide-react";
 
 // ---------- Design tokens (mismos que el prototipo original) ----------
@@ -337,6 +337,30 @@ const CRITERIOS_SEED = [
   { id: "crit-observaciones", nombre: "Observaciones", tipo: "texto", orden: 4, activadoEnCursos: [], porDefecto: false },
   { id: "crit-asistencia", nombre: "Asistencia", tipo: "asistencia", orden: 5, activadoEnCursos: [], porDefecto: false },
 ];
+
+// Frases rápidas del criterio Conducta (8 fijas, en este orden). El docente
+// puede cambiarles el texto con un toque largo; los cambios se guardan en
+// criterio.frasesEditadas = { [posición]: texto } ("" = oculta). Las
+// originales viven acá, así nunca se pierden y no hace falta migrar nada.
+const ID_CRITERIO_CONDUCTA = "crit-conducta";
+const FRASES_CONDUCTA = [
+  "Falta de atención",
+  "Distrae a compañeros",
+  "Uso indebido de celular o juegos",
+  "Interrumpe la clase",
+  "No cumple las consignas",
+  "Lenguaje inadecuado",
+  "Arroja objetos o papeles",
+  "Come o bebe en clase",
+];
+
+function frasesConductaVigentes(criterio) {
+  const mapa = (criterio && criterio.frasesEditadas) || {};
+  return FRASES_CONDUCTA.map((original, i) => {
+    const texto = mapa[i] === undefined ? original : String(mapa[i]);
+    return { i, original, texto, oculta: texto.trim() === "" };
+  });
+}
 
 // Ordena una lista de criterios para un curso dado: si ese curso tiene un
 // orden propio guardado (lo arrastró el docente y eligió "solo este curso"),
@@ -2172,6 +2196,9 @@ const PALABRAS_NEGATIVAS = [
 
 function esSenalNegativa(criterio, evento, notaAprobacion) {
   if (!criterio || !evento) return false;
+  // Las frases rápidas de Conducta (registradas con evento.frase) siempre
+  // cuentan como señal negativa, aunque el texto no tenga una palabra "clave".
+  if (criterio.tipo === "opcion" && evento.frase) return true;
   if (criterio.tipo === "numerico" || criterio.tipo === "numerico_instancias") {
     if (esMarcaAusente(evento.valor)) return false;
     const num = Number(String(evento.valor).replace(",", "."));
@@ -2623,7 +2650,7 @@ function CampoNumerico({ max, valorActual, notaAprobacion, onGuardar }) {
   );
 }
 
-function CampoTexto({ onGuardar, placeholder }) {
+function CampoTexto({ onGuardar, placeholder, autoFocus }) {
   const [texto, setTexto] = useState("");
   const [bloqueado, setBloqueado] = useState(false);
   function guardar() {
@@ -2636,7 +2663,7 @@ function CampoTexto({ onGuardar, placeholder }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-end", gap: 6 }}>
       <textarea
-        value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={placeholder || "Escribir…"} rows={1}
+        value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={placeholder || "Escribir…"} rows={1} autoFocus={!!autoFocus}
         style={{ flex: 1, minWidth: 0, boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: "8px 10px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: COLORS.ink, resize: "vertical", background: COLORS.white }}
       />
       <button onClick={guardar} disabled={bloqueado}
@@ -3000,7 +3027,143 @@ function CampoAsistenciaResumen({ alumno, diasCurso, compacto }) {
   );
 }
 
-function CampoCriterio({ alumno, criterio, periodo, instancias, notaAprobacion, diasCurso, onGuardarEvento, onGuardarNotaInstancia, onGuardarComentarioInstancia, onAgregarInstancia, onEditarInstancia, onBorrarInstancia, onBorrarEvento, onEditarEvento, onSetRecuperatorio }) {
+// Frases rápidas para Conducta: un botón que despliega 8 frases cortas.
+// Un toque registra la frase al instante (con fecha). Toque largo sobre una
+// frase = editar su texto. "Otras…" abre el cuadro de texto libre de siempre.
+function FrasesRapidasConducta({ criterio, onGuardarFrase, onGuardarOtra, onEditarFrases }) {
+  const [abierto, setAbierto] = useState(false);
+  const [otrasAbierto, setOtrasAbierto] = useState(false);
+  const [guardando, setGuardando] = useState(null);
+  const [editando, setEditando] = useState(null); // { i, borrador }
+  const largoRef = useRef(false);
+  const timerRef = useRef(null);
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  const frases = frasesConductaVigentes(criterio);
+  const mapa = criterio.frasesEditadas || {};
+  const hayCambios = Object.keys(mapa).length > 0;
+
+  function tocar(f) {
+    if (largoRef.current) { largoRef.current = false; return; }
+    if (guardando !== null) return;
+    onGuardarFrase(f.texto);
+    setGuardando(f.i);
+    setTimeout(() => setGuardando(null), 300);
+  }
+  function empezarLargo(f) {
+    largoRef.current = false;
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      largoRef.current = true;
+      setEditando({ i: f.i, borrador: f.texto });
+    }, 480);
+  }
+  function terminarLargo() { clearTimeout(timerRef.current); }
+
+  function guardarEdicion() {
+    const t = editando.borrador.trim().slice(0, 60);
+    const nuevo = { ...mapa };
+    if (t === FRASES_CONDUCTA[editando.i]) delete nuevo[editando.i];
+    else nuevo[editando.i] = t;
+    onEditarFrases(nuevo);
+    setEditando(null);
+  }
+  function restaurarEsta() {
+    const nuevo = { ...mapa };
+    delete nuevo[editando.i];
+    onEditarFrases(nuevo);
+    setEditando(null);
+  }
+
+  const chipEstilo = (activo) => ({
+    padding: "6px 10px", borderRadius: 999, border: `1.5px solid ${activo ? COLORS.pine : COLORS.line}`,
+    background: activo ? COLORS.pine : COLORS.white, color: activo ? COLORS.white : COLORS.ink,
+    fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12, fontWeight: 500, cursor: "pointer",
+    userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", touchAction: "manipulation",
+  });
+
+  return (
+    <div style={{ marginTop: 8 }}>
+      <button
+        onClick={() => { setAbierto((v) => !v); setEditando(null); setOtrasAbierto(false); }}
+        style={{ padding: "6px 12px", borderRadius: 999, border: `1.5px solid ${COLORS.line}`, background: COLORS.white, color: COLORS.ink, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}
+      >
+        Frases rápidas {abierto ? "▴" : "▾"}
+      </button>
+
+      {abierto && (
+        <div style={{ marginTop: 8 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {frases.filter((f) => !f.oculta).map((f) => {
+              const check = guardando === f.i;
+              return (
+                <span
+                  key={f.i}
+                  onClick={() => tocar(f)}
+                  onPointerDown={() => empezarLargo(f)}
+                  onPointerUp={terminarLargo}
+                  onPointerLeave={terminarLargo}
+                  onPointerCancel={terminarLargo}
+                  onContextMenu={(e) => e.preventDefault()}
+                  style={chipEstilo(check)}
+                >
+                  {check ? <span className="tilde-anim">Registrado ✓</span> : f.texto}
+                </span>
+              );
+            })}
+            <span
+              onClick={() => { setOtrasAbierto((v) => !v); setEditando(null); }}
+              style={{ ...chipEstilo(false), border: `1.5px dashed ${COLORS.inkSoft}`, color: COLORS.inkSoft }}
+            >
+              ✎ Otras…
+            </span>
+          </div>
+
+          {editando && (
+            <div style={{ marginTop: 8, padding: 10, background: "#FBF3E4", borderRadius: 10 }}>
+              <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, color: COLORS.inkSoft, marginBottom: 6 }}>
+                Editar frase. Si la dejás vacía, se oculta.
+              </div>
+              <input
+                value={editando.borrador} maxLength={60} autoFocus
+                onChange={(e) => setEditando({ ...editando, borrador: e.target.value })}
+                onKeyDown={(e) => { if (e.key === "Enter") guardarEdicion(); }}
+                style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "8px 10px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: COLORS.ink, marginBottom: 8, background: COLORS.white }}
+              />
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                <span onClick={guardarEdicion} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
+                <span onClick={() => setEditando(null)} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.white }}>Cancelar</span>
+                {mapa[editando.i] !== undefined && (
+                  <span onClick={restaurarEsta} style={{ ...chipBase, color: COLORS.ochre, background: COLORS.white }}>↺ Restaurar original</span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {otrasAbierto && (
+            <div style={{ marginTop: 8 }}>
+              <CampoTexto
+                autoFocus placeholder="Escribí lo que pasó…"
+                onGuardar={(v) => { onGuardarOtra(v); setOtrasAbierto(false); }}
+              />
+            </div>
+          )}
+
+          {hayCambios && !editando && (
+            <div
+              onClick={() => onEditarFrases({})}
+              style={{ marginTop: 8, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, color: COLORS.inkSoft, textDecoration: "underline dotted", cursor: "pointer" }}
+            >
+              Volver a todas las frases originales
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CampoCriterio({ alumno, criterio, periodo, instancias, notaAprobacion, diasCurso, onGuardarEvento, onGuardarNotaInstancia, onGuardarComentarioInstancia, onAgregarInstancia, onEditarInstancia, onBorrarInstancia, onBorrarEvento, onEditarEvento, onSetRecuperatorio, onEditarFrases }) {
   if (criterio.tipo === "asistencia") {
     return <CampoAsistenciaResumen alumno={alumno} diasCurso={diasCurso} />;
   }
@@ -3008,7 +3171,14 @@ function CampoCriterio({ alumno, criterio, periodo, instancias, notaAprobacion, 
     return (
       <>
         <CampoOpciones opciones={criterio.opciones || []} valorActual={ultimoValorSimple(alumno, criterio.id, periodo)} onGuardar={(v) => onGuardarEvento(criterio.id, v)} />
-        {criterio.conObservacion && (
+        {criterio.conObservacion && criterio.id === ID_CRITERIO_CONDUCTA && onEditarFrases ? (
+          <FrasesRapidasConducta
+            criterio={criterio}
+            onGuardarFrase={(v) => onGuardarEvento(criterio.id, v, { frase: true })}
+            onGuardarOtra={(v) => onGuardarEvento(criterio.id, v)}
+            onEditarFrases={(mapa) => onEditarFrases(criterio.id, mapa)}
+          />
+        ) : criterio.conObservacion && (
           <div style={{ marginTop: 8 }}>
             <CampoTexto onGuardar={(v) => onGuardarEvento(criterio.id, v)} />
           </div>
@@ -3351,7 +3521,7 @@ function ModalHistorial({ alumno, criterios, cursoId, ordenPorCurso, onReordenar
   );
 }
 
-function PantallaFichaAlumno({ colegio, curso, alumno, periodo, criteriosActivos, todosLosCriterios, ordenPorCurso, onReordenarCriterios, instanciasPorCriterio, notaAprobacion, diasCurso, onGuardarEvento, onGuardarNotaInstancia, onGuardarComentarioInstancia, onAgregarInstancia, onEditarInstancia, onBorrarInstancia, onBorrarEvento, onEditarEvento, onSetRecuperatorio, onCambiarNotaOficial, nombresColumnasPorColegio, onVolver, tourVisto, onMarcarTourVisto, promedioAuto, onTogglePromedioAuto }) {
+function PantallaFichaAlumno({ colegio, curso, alumno, periodo, criteriosActivos, todosLosCriterios, ordenPorCurso, onReordenarCriterios, instanciasPorCriterio, notaAprobacion, diasCurso, onGuardarEvento, onGuardarNotaInstancia, onGuardarComentarioInstancia, onAgregarInstancia, onEditarInstancia, onBorrarInstancia, onBorrarEvento, onEditarEvento, onSetRecuperatorio, onCambiarNotaOficial, nombresColumnasPorColegio, onVolver, tourVisto, onMarcarTourVisto, tourConductaVisto, onMarcarTourConductaVisto, onEditarFrasesCriterio, promedioAuto, onTogglePromedioAuto }) {
   const activosOrdenados = ordenarCriteriosPorCurso(criteriosActivos, curso.id, ordenPorCurso);
   const coloresPorCriterio = asignarColoresSinRepetir(activosOrdenados);
   const mapaCriterios = new Map(activosOrdenados.map((c) => [c.id, c]));
@@ -3362,6 +3532,27 @@ function PantallaFichaAlumno({ colegio, curso, alumno, periodo, criteriosActivos
   const refTablaNotas = useRef(null);
   const refCriteriosFicha = useRef(null);
   const refVerRegistros = useRef(null);
+  const refConductaFicha = useRef(null);
+
+  // Mini tour de "Frases rápidas" (novedad de Conducta): se muestra una sola vez
+  // por cuenta, cuando el curso tiene Conducta activa y ya terminó el tour
+  // normal de la ficha. El botón "?" lo vuelve a mostrar.
+  const hayConducta = activosOrdenados.some((c) => c.id === ID_CRITERIO_CONDUCTA);
+  const [tourConductaActivo, setTourConductaActivo] = useState(false);
+  const [repetirTourConducta, setRepetirTourConducta] = useState(false);
+  useEffect(() => {
+    if (tourActivo || tourConductaActivo || !hayConducta) return;
+    if (tourConductaVisto && !repetirTourConducta) return;
+    const t = setTimeout(() => setTourConductaActivo(true), 500);
+    return () => clearTimeout(t);
+  }, [tourActivo, tourConductaActivo, hayConducta, tourConductaVisto, repetirTourConducta]);
+
+  const pasosConducta = [
+    { titulo: "Novedad: frases rápidas en Conducta", texto: "Tocá \"Frases rápidas\" y elegí una. Con un solo toque queda registrada, con la fecha de hoy.", ref: refConductaFicha },
+    { titulo: "Cambiá el texto de una frase", texto: "Mantené apretada una frase para editarla. Si te arrepentís, \"Restaurar original\" la deja como venía. Si la dejás vacía, se oculta.", ref: refConductaFicha },
+    { titulo: "¿Pasó algo que no está en la lista?", texto: "Tocá \"Otras…\" y escribilo con tus palabras. Se guarda solo para ese alumno y ese día, y no se convierte en botón.", ref: refConductaFicha },
+    { titulo: "Si te equivocaste, se arregla", texto: "Mantené apretado el registro en el historial para borrarlo o editarlo. Las frases suman a la alerta temprana: con 2 o más en 21 días se enciende el punto naranja.", ref: refConductaFicha },
+  ];
 
   const pasos = [
     { titulo: "Planilla de Calificaciones de este alumno", texto: "Aquí cargás la Planilla de Calificaciones (informes y cuatrimestres), igual que en el papel. La celda \"Nota\" se pinta según aprueba o no. Podés modificar cualquier celda cuando quieras: el cambio se refleja también en la Planilla del curso. Y si mantenés presionado un encabezado (como \"1° inf\") desde esa Planilla, podés renombrarlo (por ejemplo a \"1° bim\").", ref: refTablaNotas },
@@ -3374,7 +3565,7 @@ function PantallaFichaAlumno({ colegio, curso, alumno, periodo, criteriosActivos
         eyebrow={`${colegio.nombre} · ${curso.nombre}`}
         titulo={alumno.nombre}
         subtitulo={`Registrando en ${periodo}° Cuatrimestre`}
-        onAyuda={() => setTourActivo(true)}
+        onAyuda={() => { setTourActivo(true); if (hayConducta) setRepetirTourConducta(true); }}
         accion={
           <button
             ref={refVerRegistros}
@@ -3411,7 +3602,7 @@ function PantallaFichaAlumno({ colegio, curso, alumno, periodo, criteriosActivos
               if (!c) return null;
               const color = coloresPorCriterio[id];
               return (
-                <div style={{ marginBottom: 10, background: color.fondo, border: `2px solid ${color.borde}`, borderRadius: 14, padding: "9px 10px 10px 10px" }}>
+                <div ref={c.id === ID_CRITERIO_CONDUCTA ? refConductaFicha : null} style={{ marginBottom: 10, background: color.fondo, border: `2px solid ${color.borde}`, borderRadius: 14, padding: "9px 10px 10px 10px" }}>
                   {c.tipo === "asistencia" ? (
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
                       <div style={{ ...etiquetaCampoStyle, color: color.texto, marginBottom: 0 }}>{c.nombre}</div>
@@ -3432,6 +3623,7 @@ function PantallaFichaAlumno({ colegio, curso, alumno, periodo, criteriosActivos
                         onBorrarEvento={(eventoId) => onBorrarEvento(alumno.id, eventoId)}
                         onEditarEvento={(eventoId, nuevoValor) => onEditarEvento(alumno.id, eventoId, nuevoValor)}
                         onSetRecuperatorio={(eventoId, valor) => onSetRecuperatorio(alumno.id, eventoId, valor)}
+                        onEditarFrases={onEditarFrasesCriterio}
                       />
                     </>
                   )}
@@ -3447,6 +3639,10 @@ function PantallaFichaAlumno({ colegio, curso, alumno, periodo, criteriosActivos
 
       {tourActivo && (
         <TourGuiado pasos={pasos} onCerrar={() => { setTourActivo(false); onMarcarTourVisto(); }} />
+      )}
+
+      {tourConductaActivo && (
+        <TourGuiado pasos={pasosConducta} onCerrar={() => { setTourConductaActivo(false); setRepetirTourConducta(false); onMarcarTourConductaVisto(); }} />
       )}
 
       {historialAbierto && (
@@ -4025,6 +4221,8 @@ function colorParaEstado(estado) {
 // nota anual desaprobada aparece siempre ahí, tenga o no ya cargado un
 // resultado de Diciembre.
 function estaEnListaDiciembre(alumno, notaAprobacion) {
+  // Los alumnos cargados a mano (de otro curso o previas) siempre están.
+  if (alumno.esExtra) return true;
   return notaAnualDesaprobada(alumno, notaAprobacion);
 }
 
@@ -4032,7 +4230,7 @@ function estaEnListaDiciembre(alumno, notaAprobacion) {
 // estuvieron ausentes en Diciembre. Quienes todavía no rindieron
 // Diciembre no aparecen acá.
 function estaEnListaFebrero(alumno, notaAprobacion) {
-  if (!notaAnualDesaprobada(alumno, notaAprobacion)) return false;
+  if (!alumno.esExtra && !notaAnualDesaprobada(alumno, notaAprobacion)) return false;
   const dic = estadoDiciembre(alumno);
   if (dic.tipo === "ausente") return true;
   if (dic.tipo === "nota" && dic.valor < notaAprobacion) return true;
@@ -4094,8 +4292,18 @@ function ResumenRecuperatorio({ resumen }) {
 // de nota. El botón activo se pinta en rojo; la celda de nota se pinta
 // entera roja o verde según aprobación, con el número en negro y en
 // negrita.
-function FilaDiciembre({ alumno, notaAprobacion, onCambiar, onAbrirFicha }) {
+function FilaDiciembre({ alumno, notaAprobacion, onCambiar, onAbrirFicha, onLargoNombre }) {
   const colorNombre = alumno.genero === "M" ? COLORS.nombreM : COLORS.nombreF;
+  const timerLargoRef = useRef(null);
+  const largoHechoRef = useRef(false);
+  useEffect(() => () => clearTimeout(timerLargoRef.current), []);
+  function empezarLargo() {
+    if (!onLargoNombre) return;
+    largoHechoRef.current = false;
+    clearTimeout(timerLargoRef.current);
+    timerLargoRef.current = setTimeout(() => { largoHechoRef.current = true; onLargoNombre(); }, 480);
+  }
+  function terminarLargo() { clearTimeout(timerLargoRef.current); }
   const dic = estadoDiciembre(alumno);
   const esAusente = dic.tipo === "ausente";
   const valorNota = dic.tipo === "nota" ? alumno.notaDiciembre : "";
@@ -4105,10 +4313,18 @@ function FilaDiciembre({ alumno, notaAprobacion, onCambiar, onAbrirFicha }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderBottom: `1px solid ${COLORS.line}`, background: COLORS.white }}>
       <div
-        onClick={onAbrirFicha}
-        style={{ flex: 1, minWidth: 0, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14.5, fontWeight: 700, color: colorNombre, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: onAbrirFicha ? "pointer" : "default" }}
+        onClick={() => { if (largoHechoRef.current) { largoHechoRef.current = false; return; } if (onAbrirFicha) onAbrirFicha(); }}
+        onPointerDown={empezarLargo}
+        onPointerUp={terminarLargo}
+        onPointerLeave={terminarLargo}
+        onPointerCancel={terminarLargo}
+        onContextMenu={onLargoNombre ? (e) => e.preventDefault() : undefined}
+        style={{ flex: 1, minWidth: 0, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14.5, fontWeight: 700, color: colorNombre, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: onAbrirFicha || onLargoNombre ? "pointer" : "default", userSelect: onLargoNombre ? "none" : undefined, WebkitTouchCallout: onLargoNombre ? "none" : undefined }}
       >
         {alumno.nombre}
+        {alumno.esExtra && (
+          <span style={{ marginLeft: 6, fontSize: 10.5, fontWeight: 400, background: "#EDE7D6", color: "#6B5A2E", borderRadius: 8, padding: "2px 6px" }}>cargado a mano</span>
+        )}
       </div>
       <button
         onClick={() => onCambiar(esAusente ? "" : AUSENTE)}
@@ -4723,7 +4939,7 @@ function PantallaAsistencia({ curso, alumnos, diasCurso, diasClaseConfig, onAlte
   );
 }
 
-function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaAprobacion, promedioAuto, onCambiarNotaRecuperatorio, onAbrirFicha, onIrADiciembre, onIrAFebrero, onCerrar, tourVisto, onMarcarTourVisto }) {
+function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaAprobacion, promedioAuto, onCambiarNotaRecuperatorio, onAbrirFicha, onIrADiciembre, onIrAFebrero, onAgregarExtra, onEditarExtra, onBorrarExtra, onCerrar, tourVisto, onMarcarTourVisto }) {
   const esDiciembre = instancia === "diciembre";
   // La nota anual que cuenta es la que se ve en la Planilla: la cargada a mano
   // o, si el promedio automático está activo, la calculada.
@@ -4731,11 +4947,26 @@ function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaA
   const alumnosFiltrados = alumnos.filter((a) => (esDiciembre ? estaEnListaDiciembre(a, notaAprobacion) : estaEnListaFebrero(a, notaAprobacion)));
   const [tourActivo, setTourActivo] = useState(!tourVisto);
   const refFila = useRef(null);
+  const refBotonAgregar = useRef(null);
+  const [agregando, setAgregando] = useState(false);
+  const [nombreNuevo, setNombreNuevo] = useState("");
+  const [errorNombre, setErrorNombre] = useState(false);
+  const [menuExtra, setMenuExtra] = useState(null); // { id, modo: "menu"|"editar"|"borrar", borrador, nombre }
+  const puedeAgregar = esDiciembre && !!onAgregarExtra;
+
+  function cerrarAgregar() { setAgregando(false); setNombreNuevo(""); setErrorNombre(false); }
+  function confirmarAgregar(genero) {
+    const nombre = nombreNuevo.trim();
+    if (!nombre) { setErrorNombre(true); return; }
+    onAgregarExtra(nombre, genero);
+    cerrarAgregar();
+  }
 
   const pasos = esDiciembre
     ? [
         { titulo: "Diciembre: respaldo permanente", texto: "Aquí aparece, y se queda, todo alumno con la materia desaprobada al terminar el año. Es un registro fijo: no desaparece aunque después apruebe." },
         { titulo: "Ausente o nota", texto: "Tocá \"Aus\" si el alumno no se presentó a rendir, o cargá la nota directamente. Ambas opciones son excluyentes entre sí.", ref: refFila },
+        ...(puedeAgregar ? [{ titulo: "Alumnos que recuperan de otro curso", texto: "Con este botón sumás a mano a un alumno que rinde en Diciembre y no está en este curso. Si lo cargaste mal, mantené apretado su nombre para editarlo o borrarlo.", ref: refBotonAgregar }] : []),
       ]
     : [
         { titulo: "Febrero", texto: "Aquí aparecen solo quienes desaprobaron Diciembre o estuvieron ausentes ahí. Si el alumno estuvo ausente en Diciembre, lo vas a ver aclarado junto al nombre." },
@@ -4761,14 +4992,14 @@ function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaA
         </div>
       </div>
 
-      <div style={{ flex: 1, overflowY: "auto", padding: "12px 12px 24px 12px" }}>
+      <div style={{ flex: 1, overflowY: "auto", padding: "12px 12px 110px 12px" }}>
         {notaAprobacion == null ? (
           <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: COLORS.inkSoft, fontStyle: "italic", textAlign: "center", padding: "30px 10px" }}>
             Todavía no definiste la nota mínima de aprobación. Cargá alguna nota numérica en la Ficha de un alumno para que te la pida.
           </div>
         ) : alumnosFiltrados.length === 0 ? (
           <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: COLORS.inkSoft, fontStyle: "italic", textAlign: "center", padding: "30px 10px" }}>
-            {esDiciembre ? "Nadie con la materia desaprobada por ahora." : "Nadie pendiente para Febrero por ahora."}
+            {esDiciembre ? "Nadie con la materia desaprobada por ahora. Si un alumno recupera de otro curso, sumalo con el botón de abajo." : "Nadie pendiente para Febrero por ahora."}
           </div>
         ) : (
           <div style={{ border: `1px solid ${COLORS.line}`, borderRadius: 14, overflow: "hidden", boxShadow: "0 1px 3px rgba(21,53,49,0.06)" }}>
@@ -4779,7 +5010,8 @@ function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaA
                     alumno={al}
                     notaAprobacion={notaAprobacion}
                     onCambiar={(valor) => onCambiarNotaRecuperatorio(al.id, instancia, valor)}
-                    onAbrirFicha={() => { onCerrar(); onAbrirFicha(al); }}
+                    onAbrirFicha={al.esExtra ? null : () => { onCerrar(); onAbrirFicha(al); }}
+                    onLargoNombre={al.esExtra && onEditarExtra ? () => setMenuExtra({ id: al.id, nombre: al.nombre, modo: "menu", borrador: al.nombre }) : null}
                   />
                 ) : (
                   <FilaFebrero
@@ -4797,6 +5029,94 @@ function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaA
 
       {tourActivo && (
         <TourGuiado pasos={pasos} onCerrar={() => { setTourActivo(false); onMarcarTourVisto(); }} />
+      )}
+
+      {puedeAgregar && (
+        <button
+          ref={refBotonAgregar}
+          onClick={() => setAgregando(true)}
+          aria-label="Agregar alumno que recupera"
+          style={{
+            position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: 22, width: 52, height: 52, borderRadius: "50%",
+            border: "none", background: COLORS.ochre, color: COLORS.white, display: "flex",
+            alignItems: "center", justifyContent: "center", boxShadow: "0 8px 20px rgba(201,138,61,0.45)",
+            cursor: "pointer", zIndex: 65,
+          }}
+        >
+          <UserPlus size={22} strokeWidth={2.2} />
+        </button>
+      )}
+
+      {agregando && (
+        <div onClick={cerrarAgregar} style={{ position: "fixed", inset: 0, background: "rgba(21,53,49,0.55)", zIndex: 80, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.white, borderRadius: 16, padding: 16, width: "100%", maxWidth: 360, boxSizing: "border-box" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12 }}>
+              <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 16, color: COLORS.pineDark, lineHeight: 1.3 }}>Agregar alumno que recupera</div>
+              <button
+                onClick={cerrarAgregar} aria-label="Cerrar"
+                style={{ flexShrink: 0, width: 44, height: 44, borderRadius: "50%", border: "none", background: COLORS.rose, color: COLORS.white, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
+              >
+                <X size={24} strokeWidth={2.6} />
+              </button>
+            </div>
+            <input
+              value={nombreNuevo} autoFocus placeholder="Apellido y Nombre"
+              onChange={(e) => { setNombreNuevo(e.target.value); setErrorNombre(false); }}
+              style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${errorNombre ? COLORS.notaRoja : COLORS.pineDark}`, borderRadius: 10, padding: "10px 12px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14.5, color: COLORS.ink, background: COLORS.white }}
+            />
+            {errorNombre && (
+              <div style={{ marginTop: 6, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, color: COLORS.notaRoja }}>Escribí primero el nombre.</div>
+            )}
+            <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, color: COLORS.inkSoft, margin: "12px 0 8px" }}>Tocá una opción para guardarlo:</div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <span onClick={() => confirmarAgregar("F")} style={{ flex: 1, textAlign: "center", padding: "12px 6px", borderRadius: 10, cursor: "pointer", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, fontWeight: 700, background: COLORS.avatarF, color: COLORS.white }}>Mujer</span>
+              <span onClick={() => confirmarAgregar("M")} style={{ flex: 1, textAlign: "center", padding: "12px 6px", borderRadius: 10, cursor: "pointer", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, fontWeight: 700, background: COLORS.avatarM, color: COLORS.white }}>Varón</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {menuExtra && (
+        <div onClick={() => setMenuExtra(null)} style={{ position: "fixed", inset: 0, background: "rgba(21,53,49,0.55)", zIndex: 80, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.white, borderRadius: 16, padding: 16, width: "100%", maxWidth: 360, boxSizing: "border-box" }}>
+            {menuExtra.modo === "menu" && (
+              <>
+                <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 15, fontWeight: 700, color: COLORS.ink, marginBottom: 12 }}>{menuExtra.nombre}</div>
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <span onClick={() => setMenuExtra({ ...menuExtra, modo: "editar" })} style={{ ...chipBase, color: COLORS.pineDark, background: "#EDE7D6" }}>Editar</span>
+                  <span onClick={() => setMenuExtra({ ...menuExtra, modo: "borrar" })} style={{ ...chipBase, color: COLORS.white, background: COLORS.rose }}>Borrar</span>
+                  <span onClick={() => setMenuExtra(null)} style={{ marginLeft: "auto", padding: "4px 8px", fontSize: 20, color: COLORS.inkSoft, cursor: "pointer", lineHeight: 1 }} aria-label="Cerrar">×</span>
+                </div>
+              </>
+            )}
+            {menuExtra.modo === "editar" && (
+              <>
+                <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, color: COLORS.inkSoft, marginBottom: 8 }}>Corregí el Apellido y Nombre:</div>
+                <input
+                  value={menuExtra.borrador} autoFocus
+                  onChange={(e) => setMenuExtra({ ...menuExtra, borrador: e.target.value })}
+                  onKeyDown={(e) => { if (e.key === "Enter" && menuExtra.borrador.trim()) { onEditarExtra(menuExtra.id, menuExtra.borrador.trim()); setMenuExtra(null); } }}
+                  style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.pineDark}`, borderRadius: 10, padding: "10px 12px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14.5, color: COLORS.ink, marginBottom: 10 }}
+                />
+                <div style={{ display: "flex", gap: 8 }}>
+                  <span onClick={() => { if (menuExtra.borrador.trim()) { onEditarExtra(menuExtra.id, menuExtra.borrador.trim()); setMenuExtra(null); } }} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
+                  <span onClick={() => setMenuExtra(null)} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.paperDim }}>Cancelar</span>
+                </div>
+              </>
+            )}
+            {menuExtra.modo === "borrar" && (
+              <>
+                <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: COLORS.ink, marginBottom: 12 }}>
+                  ¿Borrar a <strong>{menuExtra.nombre}</strong> de Diciembre y Febrero? Se pierde su nota cargada.
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <span onClick={() => { onBorrarExtra(menuExtra.id); setMenuExtra(null); }} style={{ ...chipBase, color: COLORS.white, background: COLORS.rose }}>Sí, borrar</span>
+                  <span onClick={() => setMenuExtra(null)} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.paperDim }}>No</span>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       )}
 
       <BotonVolverFlotante onVolver={onCerrar} zIndex={65} />
@@ -6494,7 +6814,7 @@ function PantallaHorarioDocente({ colegios, cursosPorColegio, diasClasePorCurso,
   );
 }
 
-function PantallaAula({ colegio, curso, alumnos, onAgregarAlumno, onBorrarAlumno, onEditarAlumno, onAbrirFicha, onVolver, criterios, ordenPorCurso, onReordenarCriterios, onAgregarCriterio, onUsarCriterio, onUsarCriterioEnTodos, onQuitarCriterio, onEditarCriterio, onEliminarCriterioDefinitivo, periodo, onCambiarPeriodo, instanciasPorCriterio, onGuardarMasivo, onGuardarComentarioMasivo, onMarcarAlertaDescartada, onAgregarInstancia, onEditarInstancia, onBorrarInstancia, notaAprobacion, onCambiarNotaAprobacion, onCambiarNotaOficial, onCambiarNotaRecuperatorio, nombresColumnasPorColegio, onRenombrarColumnaNota, diasCurso, diasClaseConfig, onAlternarCeldaAsistencia, onAlternarTodosPresentes, onSetMotivoNoTrabajado, hayHorarioNocturno, onSetDiasClase, tourVisto, onMarcarTourVisto, tourVistoPorPantalla, onMarcarTourVistoPantalla, promedioAuto, onTogglePromedioAuto }) {
+function PantallaAula({ colegio, curso, alumnos, onAgregarAlumno, onBorrarAlumno, onEditarAlumno, onAbrirFicha, onVolver, criterios, ordenPorCurso, onReordenarCriterios, onAgregarCriterio, onUsarCriterio, onUsarCriterioEnTodos, onQuitarCriterio, onEditarCriterio, onEliminarCriterioDefinitivo, periodo, onCambiarPeriodo, instanciasPorCriterio, onGuardarMasivo, onGuardarComentarioMasivo, onMarcarAlertaDescartada, onAgregarInstancia, onEditarInstancia, onBorrarInstancia, notaAprobacion, onCambiarNotaAprobacion, onCambiarNotaOficial, onCambiarNotaRecuperatorio, nombresColumnasPorColegio, onRenombrarColumnaNota, diasCurso, diasClaseConfig, onAlternarCeldaAsistencia, onAlternarTodosPresentes, onSetMotivoNoTrabajado, hayHorarioNocturno, onSetDiasClase, tourVisto, onMarcarTourVisto, tourVistoPorPantalla, onMarcarTourVistoPantalla, promedioAuto, onTogglePromedioAuto, extrasRecuperatorio, onAgregarExtraRecuperatorio, onEditarExtraRecuperatorio, onBorrarExtraRecuperatorio }) {
   const [busqueda, setBusqueda] = useState("");
   const [masivaAbierta, setMasivaAbierta] = useState(false);
   const [planillaAbierta, setPlanillaAbierta] = useState(false);
@@ -6722,13 +7042,16 @@ function PantallaAula({ colegio, curso, alumnos, onAgregarAlumno, onBorrarAlumno
         <PantallaRecuperatorio
           instancia={recuperatorioAbierto}
           curso={curso}
-          alumnos={alumnos}
+          alumnos={[...alumnos, ...(extrasRecuperatorio || [])].sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es", { sensitivity: "base" }))}
           notaAprobacion={notaAprobacion}
           promedioAuto={promedioAuto}
           onCambiarNotaRecuperatorio={onCambiarNotaRecuperatorio}
           onAbrirFicha={onAbrirFicha}
           onIrADiciembre={() => setRecuperatorioAbierto("diciembre")}
           onIrAFebrero={() => setRecuperatorioAbierto("febrero")}
+          onAgregarExtra={onAgregarExtraRecuperatorio}
+          onEditarExtra={onEditarExtraRecuperatorio}
+          onBorrarExtra={onBorrarExtraRecuperatorio}
           onCerrar={() => setRecuperatorioAbierto(null)}
           tourVisto={!!(tourVistoPorPantalla || {}).recuperatorio}
           onMarcarTourVisto={() => onMarcarTourVistoPantalla("recuperatorio")}
@@ -7083,6 +7406,7 @@ function CISDNavegacion() {
   // Cálculo automático de promedios en la planilla oficial: opcional, por
   // curso. { [cursoId]: true|false }. Por defecto (ausente) está apagado.
   const [promedioAutoPorCurso, setPromedioAutoPorCurso] = useState({});
+  const [extrasRecuperatorioPorCurso, setExtrasRecuperatorioPorCurso] = useState({});
   // Nombres personalizados de las columnas de la planilla oficial (1° inf,
   // 2° inf, 1° Cuat, etc.), por colegio. { [colegioId]: { [columnKey]: label } }
   const [nombresColumnasPorColegio, setNombresColumnasPorColegio] = useState({});
@@ -7276,6 +7600,7 @@ function CISDNavegacion() {
           if (datos.diasClasePorCurso) setDiasClasePorCurso(datos.diasClasePorCurso);
           if (typeof datos.notaAprobacion === "number") setNotaAprobacion(datos.notaAprobacion);
           if (datos.promedioAutoPorCurso) setPromedioAutoPorCurso(datos.promedioAutoPorCurso);
+          if (datos.extrasRecuperatorioPorCurso) setExtrasRecuperatorioPorCurso(datos.extrasRecuperatorioPorCurso);
           if (datos.nombresColumnasPorColegio) setNombresColumnasPorColegio(datos.nombresColumnasPorColegio);
           if (datos.tourVistoPorPantalla) setTourVistoPorPantalla(datos.tourVistoPorPantalla);
           if (datos.notas) setNotas(datos.notas);
@@ -7394,7 +7719,7 @@ function CISDNavegacion() {
   const guardadoPendienteRef = useRef(null);
   useEffect(() => {
     if (!cargado) return;
-    const datosActuales = { colegios, cursos, alumnosPorCurso, criterios, instanciasPorCurso, periodoPorCurso, criteriosUsadosP1PorCurso, p2ReactivadoPorCurso, ordenPorCurso, asistenciaPorCurso, diasClasePorCurso, notaAprobacion, nombresColumnasPorColegio, tourVistoPorPantalla, promedioAutoPorCurso, notas };
+    const datosActuales = { colegios, cursos, alumnosPorCurso, criterios, instanciasPorCurso, periodoPorCurso, criteriosUsadosP1PorCurso, p2ReactivadoPorCurso, ordenPorCurso, asistenciaPorCurso, diasClasePorCurso, notaAprobacion, nombresColumnasPorColegio, tourVistoPorPantalla, promedioAutoPorCurso, extrasRecuperatorioPorCurso, notas };
 
     function guardarYa() {
       if (guardadoPendienteRef.current) {
@@ -7419,7 +7744,7 @@ function CISDNavegacion() {
       document.removeEventListener("visibilitychange", guardarYa);
       window.removeEventListener("pagehide", guardarYa);
     };
-  }, [colegios, cursos, alumnosPorCurso, criterios, instanciasPorCurso, periodoPorCurso, criteriosUsadosP1PorCurso, p2ReactivadoPorCurso, ordenPorCurso, asistenciaPorCurso, diasClasePorCurso, notaAprobacion, nombresColumnasPorColegio, tourVistoPorPantalla, promedioAutoPorCurso, notas, cargado]);
+  }, [colegios, cursos, alumnosPorCurso, criterios, instanciasPorCurso, periodoPorCurso, criteriosUsadosP1PorCurso, p2ReactivadoPorCurso, ordenPorCurso, asistenciaPorCurso, diasClasePorCurso, notaAprobacion, nombresColumnasPorColegio, tourVistoPorPantalla, promedioAutoPorCurso, extrasRecuperatorioPorCurso, notas, cargado]);
 
   // Mientras un curso está en 1° cuatrimestre, registra qué criterios
   // están activos en él. Es un registro acumulativo (nunca se borra algo
@@ -7605,6 +7930,26 @@ function CISDNavegacion() {
         a.id === alumnoId ? { ...a, [campo]: valor } : a
       )),
     }));
+    setExtrasRecuperatorioPorCurso((prev) => {
+      const lista = prev[curId] || [];
+      if (!lista.some((a) => a.id === alumnoId)) return prev;
+      return { ...prev, [curId]: lista.map((a) => (a.id === alumnoId ? { ...a, [campo]: valor } : a)) };
+    });
+  }
+
+  // Alumnos que recuperan en Diciembre pero no están en el curso: viven solo
+  // en el recuperatorio (no entran en la lista, la Planilla ni la Asistencia).
+  function agregarExtraRecuperatorio(curId, nombre, genero) {
+    const nuevo = { id: nuevoId("ex"), nombre, genero: genero === "M" ? "M" : "F", esExtra: true, eventos: [], notasOficiales: {}, fechaAlta: hoyISO() };
+    setExtrasRecuperatorioPorCurso((prev) => ({ ...prev, [curId]: [...(prev[curId] || []), nuevo] }));
+    mostrarToast("Alumno agregado a Diciembre");
+  }
+  function editarExtraRecuperatorio(curId, id, nombre) {
+    setExtrasRecuperatorioPorCurso((prev) => ({ ...prev, [curId]: (prev[curId] || []).map((a) => (a.id === id ? { ...a, nombre } : a)) }));
+  }
+  function borrarExtraRecuperatorio(curId, id) {
+    setExtrasRecuperatorioPorCurso((prev) => ({ ...prev, [curId]: (prev[curId] || []).filter((a) => a.id !== id) }));
+    mostrarToast("Alumno quitado de Diciembre");
   }
 
   function borrarAlumno(curId, alumnoId) {
@@ -7963,6 +8308,12 @@ function CISDNavegacion() {
     mostrarToast("Criterio actualizado");
   }
 
+  // Guarda los textos que el docente cambió en las frases rápidas de Conducta.
+  function guardarFrasesCriterio(criterioId, mapa) {
+    setCriterios((prev) => prev.map((c) => (c.id === criterioId ? { ...c, frasesEditadas: mapa } : c)));
+    mostrarToast("Frases actualizadas");
+  }
+
   function eliminarCriterioDefinitivo(criterioId) {
     setCriterios((prev) => prev.filter((c) => c.id !== criterioId));
     mostrarToast("Eliminado de todos los cursos");
@@ -8222,6 +8573,10 @@ function CISDNavegacion() {
             onCambiarNotaAprobacion={setNotaAprobacion}
             onCambiarNotaOficial={(alumnoId, campo, valor) => actualizarNotaOficial(cursoActual.id, alumnoId, campo, valor)}
             onCambiarNotaRecuperatorio={(alumnoId, instancia, valor) => actualizarNotaRecuperatorio(cursoActual.id, alumnoId, instancia, valor)}
+            extrasRecuperatorio={extrasRecuperatorioPorCurso[cursoActual.id] || []}
+            onAgregarExtraRecuperatorio={(nombre, genero) => agregarExtraRecuperatorio(cursoActual.id, nombre, genero)}
+            onEditarExtraRecuperatorio={(id, nombre) => editarExtraRecuperatorio(cursoActual.id, id, nombre)}
+            onBorrarExtraRecuperatorio={(id) => borrarExtraRecuperatorio(cursoActual.id, id)}
             nombresColumnasPorColegio={nombresColumnasEfectivos}
             onRenombrarColumnaNota={renombrarColumnaNota}
             diasCurso={asistenciaPorCurso[cursoActual.id] || {}}
@@ -8267,6 +8622,9 @@ function CISDNavegacion() {
             onVolver={() => setFichaAlumnoId(null)}
             tourVisto={!!tourVistoPorPantalla.ficha}
             onMarcarTourVisto={() => marcarTourVisto("ficha")}
+            tourConductaVisto={!!tourVistoPorPantalla.fichaConducta}
+            onMarcarTourConductaVisto={() => marcarTourVisto("fichaConducta")}
+            onEditarFrasesCriterio={(criterioId, mapa) => guardarFrasesCriterio(criterioId, mapa)}
             promedioAuto={!!promedioAutoPorCurso[cursoActual.id]}
             onTogglePromedioAuto={() => alternarPromedioAuto(cursoActual.id)}
           />
