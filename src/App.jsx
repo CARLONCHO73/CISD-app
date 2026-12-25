@@ -35,6 +35,23 @@ const etiquetaCampoStyle = {
   textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 6,
 };
 
+// Traduce los errores técnicos de Supabase (en inglés) al castellano claro
+// que ve el docente al pedir el link de ingreso.
+function mensajeErrorIngreso(err) {
+  const texto = String((err && err.message) || "").toLowerCase();
+  const estado = err && err.status;
+  if (estado === 429 || texto.includes("rate limit") || texto.includes("security purposes") || texto.includes("too many")) {
+    return "Pediste el correo hace muy poquito. Esperá un minuto y probá de nuevo.";
+  }
+  if (texto.includes("failed to fetch") || texto.includes("network") || texto.includes("load failed") || texto.includes("fetch")) {
+    return "Parece que no hay conexión a internet. Revisala y probá de nuevo.";
+  }
+  if (texto.includes("invalid") && texto.includes("email") || texto.includes("validate email")) {
+    return "Ese correo no parece válido. Revisá que esté bien escrito.";
+  }
+  return "No pudimos enviar el correo. Probá de nuevo en un momento.";
+}
+
 // Pantalla de carga con esqueleto animado (en vez de un simple "Cargando…"
 // en blanco), para que la espera se sienta acompañada. Es puramente visual:
 // no toca ninguna lógica de carga o guardado de datos.
@@ -8852,7 +8869,7 @@ function PantallaPedirPin({ correo, onDesbloqueado }) {
     const { error: err } = await supabase.auth.signInWithOtp({ email: correo, options: { emailRedirectTo: window.location.origin } });
     if (err) {
       console.error("Error al reenviar el link (olvidé mi PIN):", err);
-      setError(err.message || "No se pudo enviar el correo. Probá de nuevo en un momento.");
+      setError(mensajeErrorIngreso(err));
       return;
     }
     localStorage.setItem("cisd-pin-recuperando", "1");
@@ -8925,7 +8942,7 @@ function PantallaLogin() {
     setEnviando(false);
     if (err) {
       console.error("Error al enviar el link de acceso:", err);
-      setError(err.message || "No se pudo enviar el correo. Probá de nuevo en un momento.");
+      setError(mensajeErrorIngreso(err));
       return;
     }
     setEnviado(true);
