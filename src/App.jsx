@@ -8421,7 +8421,7 @@ function CISDNavegacion() {
           titulo="¿Cómo querés que te llamemos?"
           subtitulo="Por ejemplo: Profe Luis, Seño Ana, o el apodo que prefieras. Lo vamos a usar para saludarte."
           textoBoton="Empezar"
-          onConfirmar={(nombre) => setNombreDocente(nombre)}
+          onConfirmar={(nombre) => { setNombreDocente(nombre); marcarTourVisto(CLAVE_NOVEDADES); }}
         />
       </>
     );
@@ -8522,6 +8522,7 @@ function CISDNavegacion() {
           50% { box-shadow: 0 0 0 10px rgba(201,138,61,0); }
         }
       `}</style>
+      {!tourVistoPorPantalla[CLAVE_NOVEDADES] && <CartelNovedades onEntendido={() => marcarTourVisto(CLAVE_NOVEDADES)} />}
 
       {esEscritorio && (
         <SidebarEscritorio
@@ -9066,6 +9067,53 @@ function AuthGate() {
     return <CISDNavegacion />;
   }
   return null;
+}
+
+// ───────────────────────────────────────────────────────────────
+// NOVEDADES: cartel que aparece una sola vez, después de una actualización.
+// Para sumar novedades nuevas en el futuro: cambiar CLAVE_NOVEDADES por una
+// clave nueva (ej. "novedades-2027-03") y reemplazar la lista de abajo.
+// Se guarda en tourVistoPorPantalla, así que queda por cuenta del docente.
+// ───────────────────────────────────────────────────────────────
+const CLAVE_NOVEDADES = "novedades-2026-12";
+const NOVEDADES_ACTUALES = {
+  fecha: "Diciembre 2026",
+  items: [
+    { icono: "⚡", titulo: "Frases rápidas en Conducta", texto: "Un toque y queda registrada." },
+    { icono: "📝", titulo: "Comentarios de refuerzo en los informes", texto: "Elegís si salen impresos o no." },
+    { icono: "➕", titulo: "Agregar alumnos que recuperan", texto: "Botón nuevo en el recuperatorio de Diciembre." },
+    { icono: "🔍", titulo: "Letras más grandes y claras", texto: "Más fácil de leer en todas las pantallas." },
+  ],
+};
+
+function CartelNovedades({ onEntendido }) {
+  return (
+    <div
+      role="dialog" aria-modal="true" aria-label="Novedades de CISD"
+      style={{ position: "fixed", inset: 0, zIndex: 230, background: "rgba(21,53,49,0.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
+    >
+      <div style={{ width: "100%", maxWidth: 360, maxHeight: "90vh", overflowY: "auto", background: COLORS.white, borderRadius: 18, padding: "18px 16px 16px", boxShadow: "0 6px 20px rgba(0,0,0,0.25)", fontFamily: "'IBM Plex Sans', sans-serif", color: COLORS.ink }}>
+        <span style={{ display: "inline-block", background: COLORS.ochreTexto, color: COLORS.white, fontSize: 12, fontWeight: 700, letterSpacing: 0.7, padding: "3px 10px", borderRadius: 999, marginBottom: 8 }}>NOVEDADES</span>
+        <div style={{ fontFamily: "'Fraunces', serif", fontSize: 21, fontWeight: 600, color: COLORS.pineDark, marginBottom: 2 }}>Lo nuevo en CISD</div>
+        <div style={{ fontSize: 12.5, color: COLORS.inkSoft, marginBottom: 12 }}>{NOVEDADES_ACTUALES.fecha}</div>
+        {NOVEDADES_ACTUALES.items.map((it) => (
+          <div key={it.titulo} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "8px 0", borderTop: `1px solid ${COLORS.line}`, fontSize: 14, lineHeight: 1.35 }}>
+            <span style={{ width: 28, height: 28, borderRadius: 8, background: "#EAF1EE", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, flexShrink: 0 }}>{it.icono}</span>
+            <span>
+              <b style={{ color: COLORS.pineDark }}>{it.titulo}</b>
+              <span style={{ display: "block", fontSize: 12.5, color: COLORS.inkSoft, marginTop: 1 }}>{it.texto}</span>
+            </span>
+          </div>
+        ))}
+        <button
+          onClick={onEntendido}
+          style={{ marginTop: 12, width: "100%", padding: 12, borderRadius: 999, border: "none", background: COLORS.pine, color: COLORS.white, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 15, fontWeight: 700, cursor: "pointer" }}
+        >
+          Entendido
+        </button>
+      </div>
+    </div>
+  );
 }
 
 // Red de seguridad: si algo llegara a fallar al dibujar la pantalla, en
