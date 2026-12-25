@@ -2794,7 +2794,7 @@ function MiniHistorial({ eventos, onBorrar, onEditar, etiquetaPorEvento, notaApr
   );
 }
 
-const FRASES_REFORZAR = ["Repasar contenido", "Faltó práctica", "Bien, seguir así"];
+const FRASES_REFORZAR = ["Repasar contenido", "Faltó práctica", "Entregó incompleto", "Entregó en blanco", "Mejoró mucho", "Bien, seguir así"];
 
 // Comentario corto y opcional "para reforzar", pegado a una nota puntual.
 // Discreto por defecto (un link chico); si ya hay algo guardado, lo
@@ -2827,6 +2827,7 @@ function AgregarReforzar({ comentarioActual, onGuardar }) {
 
   return (
     <div style={{ marginTop: 6, padding: 8, background: COLORS.paperDim, borderRadius: 10 }}>
+      <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, color: COLORS.inkSoft, marginBottom: 5 }}>Elegí una frase o escribí tu comentario:</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 6 }}>
         {FRASES_REFORZAR.map((f) => (
           <span
@@ -2838,7 +2839,7 @@ function AgregarReforzar({ comentarioActual, onGuardar }) {
         ))}
       </div>
       <input
-        value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escribir…" autoFocus
+        value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Aquí tu comentario de refuerzo…" autoFocus
         onKeyDown={(e) => { if (e.key === "Enter") { onGuardar(texto.trim()); setAbierto(false); } }}
         style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "6px 8px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, marginBottom: 6 }}
       />
@@ -5554,7 +5555,7 @@ function columnasNotasDelPeriodo(columnas, periodo) {
 
 // Historial completo (registro por registro, con fecha) de un criterio
 // para un alumno y período dados, ya como HTML listo para imprimir.
-function historialCriterioHTML(alumno, criterio, periodo, instancias, notaAprobacion) {
+function historialCriterioHTML(alumno, criterio, periodo, instancias, notaAprobacion, incluirComentarios) {
   const evs = eventosDeCriterio(alumno, criterio.id, periodo);
   if (!evs.length) return `<div class="muted">Sin registros</div>`;
   return evs.map((ev) => {
@@ -5571,7 +5572,8 @@ function historialCriterioHTML(alumno, criterio, periodo, instancias, notaAproba
         valorTexto += ` / R: <span style="color:${colorNota(ev.recuperatorio.valor, notaAprobacion)};font-weight:700;">${escapeHtml(String(ev.recuperatorio.valor))}</span>`;
       }
     }
-    return `<div class="registro"><span class="registro-fecha">${fechaCorta(ev.fecha)}</span> ${etiqueta}${valorTexto}</div>`;
+    const comentarioHTML = (incluirComentarios && ev.comentario) ? ` <span style="color:#B07A1F;font-style:italic;">· ${escapeHtml(ev.comentario)}</span>` : "";
+    return `<div class="registro"><span class="registro-fecha">${fechaCorta(ev.fecha)}</span> ${etiqueta}${valorTexto}${comentarioHTML}</div>`;
   }).join("");
 }
 
@@ -5588,7 +5590,7 @@ function resumenAsistenciaTexto(alumno, diasCurso) {
   return `${r.porcentaje}%` + (partes.length ? ` · ${partes.join(", ")}` : " · sin faltas");
 }
 
-function construirBloqueAlumnoHTML({ alumno, colegio, curso, cuatrimestres, criteriosSeleccionados, incluirNotasOficiales, columnasNotas, notaAprobacion, instanciasPorCriterio, diasCurso, fechaEmision, promedioAuto }) {
+function construirBloqueAlumnoHTML({ alumno, colegio, curso, cuatrimestres, criteriosSeleccionados, incluirNotasOficiales, columnasNotas, notaAprobacion, instanciasPorCriterio, diasCurso, fechaEmision, promedioAuto, incluirComentarios }) {
   const criteriosSeguimiento = criteriosSeleccionados.filter((c) => c.tipo !== "asistencia");
   const incluyeAsistencia = criteriosSeleccionados.some((c) => c.tipo === "asistencia");
   const { valores: notasFinales, calculadas } = notasConPromedios(alumno.notasOficiales, promedioAuto);
@@ -5611,7 +5613,7 @@ function construirBloqueAlumnoHTML({ alumno, colegio, curso, cuatrimestres, crit
       }
     }
     criteriosSeguimiento.forEach((crit) => {
-      interno += `<div class="bloque-item"><div class="criterio-nombre"><span class="asterisco-incluido">●</span>${escapeHtml(crit.nombre)}</div>${historialCriterioHTML(alumno, crit, periodo, instanciasPorCriterio[crit.id], notaAprobacion)}</div>`;
+      interno += `<div class="bloque-item"><div class="criterio-nombre"><span class="asterisco-incluido">●</span>${escapeHtml(crit.nombre)}</div>${historialCriterioHTML(alumno, crit, periodo, instanciasPorCriterio[crit.id], notaAprobacion, incluirComentarios)}</div>`;
     });
     return `<td class="columna">
       <div class="columna-titulo">${periodo}° cuatrimestre</div>
@@ -5834,10 +5836,10 @@ ${filas}
 </html>`;
 }
 
-function construirHTMLInformes({ alumnosSeleccionados, colegio, curso, cuatrimestres, criteriosSeleccionados, incluirNotasOficiales, columnasNotas, notaAprobacion, instanciasPorCriterio, diasCurso, promedioAuto }) {
+function construirHTMLInformes({ alumnosSeleccionados, colegio, curso, cuatrimestres, criteriosSeleccionados, incluirNotasOficiales, columnasNotas, notaAprobacion, instanciasPorCriterio, diasCurso, promedioAuto, incluirComentarios }) {
   const fechaEmision = fechaEmisionHoy();
   const bloques = alumnosSeleccionados.map((alumno) => construirBloqueAlumnoHTML({
-    alumno, colegio, curso, cuatrimestres, criteriosSeleccionados, incluirNotasOficiales, columnasNotas, notaAprobacion, instanciasPorCriterio, diasCurso, fechaEmision, promedioAuto,
+    alumno, colegio, curso, cuatrimestres, criteriosSeleccionados, incluirNotasOficiales, columnasNotas, notaAprobacion, instanciasPorCriterio, diasCurso, fechaEmision, promedioAuto, incluirComentarios,
   })).join("\n");
 
   return `<!DOCTYPE html>
@@ -5917,6 +5919,7 @@ function ModalInformesTutores({ colegio, curso, alumnos, criteriosActivos, notaA
   const [cuat2, setCuat2] = useState(periodoActual === "2");
   const [criteriosSel, setCriteriosSel] = useState(() => new Set(criteriosActivos.map((c) => c.id)));
   const [incluirNotas, setIncluirNotas] = useState(true);
+  const [incluirComentarios, setIncluirComentarios] = useState(false);
 
   function alternarAlumno(id) {
     setSeleccion((prev) => {
@@ -5946,7 +5949,7 @@ function ModalInformesTutores({ colegio, curso, alumnos, criteriosActivos, notaA
     const columnasNotas = resolverColumnasNotas(colegio.id, nombresColumnasPorColegio);
     const html = construirHTMLInformes({
       alumnosSeleccionados, colegio, curso, cuatrimestres, criteriosSeleccionados,
-      incluirNotasOficiales: incluirNotas, columnasNotas, notaAprobacion, instanciasPorCriterio, diasCurso, promedioAuto,
+      incluirNotasOficiales: incluirNotas, columnasNotas, notaAprobacion, instanciasPorCriterio, diasCurso, promedioAuto, incluirComentarios,
     });
     if (formato === "pdf") generarPDFInformes(html);
     else generarWordInformes(html, nombreArchivoCorto("Informe", curso.nombre));
@@ -6026,6 +6029,14 @@ function ModalInformesTutores({ colegio, curso, alumnos, criteriosActivos, notaA
             </div>
           ))}
           {criteriosActivos.length === 0 && <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, color: COLORS.inkSoft, padding: "4px 2px" }}>Este curso todavía no tiene criterios activos.</div>}
+          <div style={{ borderTop: `1px solid ${COLORS.line}`, margin: "8px 0 4px" }} />
+          <div onClick={() => setIncluirComentarios((v) => !v)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 2px", cursor: "pointer" }}>
+            <CheckboxCISD checked={incluirComentarios} />
+            <span style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13.5, color: COLORS.ink }}>
+              Incluir comentarios de refuerzo
+              <span style={{ display: "block", fontSize: 11.5, color: COLORS.inkSoft }}>Los que dejaste al cargar cada nota</span>
+            </span>
+          </div>
         </div>
 
         <div style={{ display: "flex", gap: 8 }}>
