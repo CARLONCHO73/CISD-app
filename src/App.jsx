@@ -3690,7 +3690,7 @@ function PantallaFichaAlumno({ colegio, curso, alumno, periodo, criteriosActivos
 // escribir una letra en el casillero de nota (por ejemplo "a" o "aus"),
 // aparece un cartelito flotante ofreciendo marcarlo como ausente con un
 // solo toque, sin tener que ir a buscar el botón.
-function FilaCorreccionMasivaAlumno({ alumno, valorGuardado, inputRef, onGuardarNumero, onMarcarAusente, onQuitarAusente }) {
+function FilaCorreccionMasivaAlumno({ alumno, valorGuardado, inputRef, notaAprobacion, onGuardarNumero, onMarcarAusente, onQuitarAusente }) {
   const esAusenteGuardado = valorGuardado === AUSENTE;
   const [texto, setTexto] = useState(esAusenteGuardado ? "" : (valorGuardado || ""));
   const [mostrarSugerencia, setMostrarSugerencia] = useState(false);
@@ -3743,6 +3743,14 @@ function FilaCorreccionMasivaAlumno({ alumno, valorGuardado, inputRef, onGuardar
     }
   }
 
+  // Verde si aprueba, rojo si desaprueba (según la nota de aprobación del
+  // curso); se actualiza mientras se escribe. Sin nota de aprobación o con un
+  // texto que no es número, queda el color de siempre.
+  const textoNota = String(texto).trim();
+  const colorNumero = (!esAusenteGuardado && textoNota !== "" && notaAprobacion != null && !Number.isNaN(Number(textoNota.replace(",", "."))))
+    ? colorNota(textoNota, notaAprobacion)
+    : COLORS.pineDark;
+
   return (
     <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "10px 0", borderBottom: `1px solid ${COLORS.line}` }}>
       <span style={{ flex: 1, minWidth: 0, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14.5, color: COLORS.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -3771,7 +3779,7 @@ function FilaCorreccionMasivaAlumno({ alumno, valorGuardado, inputRef, onGuardar
         onBlur={handleBlur}
         style={{
           width: 56, textAlign: "center", border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: "6px 4px",
-          fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, fontWeight: 600, color: COLORS.pineDark,
+          fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, fontWeight: 600, color: colorNumero,
           background: esAusenteGuardado ? COLORS.paperDim : COLORS.white, opacity: esAusenteGuardado ? 0.6 : 1,
         }}
       />
@@ -3996,6 +4004,7 @@ function CorreccionMasiva({ alumnos, criteriosInstancias, periodo, instanciasPor
               alumno={a}
               valorGuardado={valorActual(a)}
               inputRef={(el) => (inputsRef.current[i] = el)}
+              notaAprobacion={notaAprobacion}
               onGuardarNumero={(v) => guardar(a, v, i)}
               onMarcarAusente={() => guardarAusente(a, i)}
               onQuitarAusente={() => quitarAusente(a)}
