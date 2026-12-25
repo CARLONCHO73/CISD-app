@@ -18,6 +18,7 @@ const COLORS = {
   pine: "#1F4C43",
   pineDark: "#153531",
   ochre: "#C98A3D",
+  ochreTexto: "#9A5F1A", // ocre más oscuro para LETRAS (mejor contraste); el ocre claro queda para bordes y fondos
   ochreSoft: "#E9C48E",
   rose: "#B85C50",
   line: "#D8D4C6",
@@ -777,7 +778,7 @@ function TourGuiado({ pasos, onCerrar }) {
             }}
           />
         )}
-        <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11, fontWeight: 700, color: COLORS.ochre, letterSpacing: 0.4, marginBottom: 4 }}>
+        <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11, fontWeight: 700, color: COLORS.ochreTexto, letterSpacing: 0.4, marginBottom: 4 }}>
           PASO {paso + 1} DE {pasos.length}
         </div>
         <div style={{ fontFamily: "'Fraunces', serif", fontSize: 16.5, fontWeight: 600, color: COLORS.pineDark, marginBottom: 5 }}>
@@ -1291,7 +1292,7 @@ function FilaEntidad({ Icono, titulo, subtitulo, onAbrir, onRenombrar, onElimina
         <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, color: COLORS.inkSoft, marginTop: 4 }}>
           {titulo} · {aviso.etiqueta} · {fechaLargaAviso(aviso.fecha)} · {textoDiasAviso(aviso.dias)}
         </div>
-        <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, fontWeight: 700, color: COLORS.ochre, marginTop: 8 }}>Tocá el colegio para entrar, o acá para marcarlo como visto ✓</div>
+        <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, fontWeight: 700, color: COLORS.ochreTexto, marginTop: 8 }}>Tocá el colegio para entrar, o acá para marcarlo como visto ✓</div>
       </div>
     )}
     </>
@@ -1475,7 +1476,7 @@ function PantallaColegios({ colegios, cursosPorColegio, periodosPorInstitucion, 
           style={{
             display: "flex", alignItems: "center", justifyContent: "center", gap: 6, width: "100%",
             padding: "11px 12px", borderRadius: 14, border: `1.5px dashed ${COLORS.ochre}`, background: "transparent",
-            color: COLORS.ochre, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, fontWeight: 600, cursor: "pointer", marginTop: 4,
+            color: COLORS.ochreTexto, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, fontWeight: 600, cursor: "pointer", marginTop: 4,
           }}
         >
           <Plus size={14} strokeWidth={2.6} /> Agregar colegio
@@ -1559,7 +1560,7 @@ function PantallaCursos({ colegio, cursos, alumnosPorCurso, onAbrir, onAgregar, 
             style={{
               display: "flex", alignItems: "center", justifyContent: "center", gap: 6, width: "100%",
               padding: "11px 12px", borderRadius: 14, border: `1.5px dashed ${COLORS.ochre}`, background: "transparent",
-              color: COLORS.ochre, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, fontWeight: 600, cursor: "pointer", marginTop: 4,
+              color: COLORS.ochreTexto, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, fontWeight: 600, cursor: "pointer", marginTop: 4,
             }}
           >
             <Plus size={14} strokeWidth={2.6} /> Agregar curso
@@ -2190,7 +2191,7 @@ function SeccionCriterios({ curso, criterios, ordenPorCurso, onReordenar, onAgre
           ) : (
             <button
               onClick={() => setAgregando(true)}
-              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, width: "100%", padding: "9px 12px", borderRadius: 10, border: `1.5px dashed ${COLORS.ochre}`, background: "transparent", color: COLORS.ochre, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, fontWeight: 600, cursor: "pointer", marginTop: 4 }}
+              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, width: "100%", padding: "9px 12px", borderRadius: 10, border: `1.5px dashed ${COLORS.ochre}`, background: "transparent", color: COLORS.ochreTexto, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, fontWeight: 600, cursor: "pointer", marginTop: 4 }}
             >
               <Plus size={13} strokeWidth={2.6} /> Agregar criterio de seguimiento
             </button>
@@ -2476,7 +2477,7 @@ function ListaAlumnosRapida({ alumnos, onAgregar, onBorrar, onEditar, onAbrirFic
 
         {mostrarForm && (
           <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px" }}>
-            <span style={{ minWidth: 20, textAlign: "left", flexShrink: 0, fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: COLORS.ochre }}>
+            <span style={{ minWidth: 20, textAlign: "left", flexShrink: 0, fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: COLORS.ochreTexto }}>
               {alumnos.length + 1}.
             </span>
             <input
@@ -2763,7 +2764,7 @@ function FilaHistorial({ ev, etiqueta, revelado, onLongPress, onBorrar, onEditar
       <span style={{ maxWidth: "62%" }}>
         {etiqueta ? <b>{etiqueta}: </b> : null}
         <ValorEventoTexto ev={ev} notaAprobacion={notaAprobacion} />
-        {ev.comentario ? <span style={{ color: COLORS.ochre, fontStyle: "italic" }}> · {ev.comentario}</span> : null}
+        {ev.comentario ? <span style={{ color: COLORS.ochreTexto, fontStyle: "italic" }}> · {ev.comentario}</span> : null}
       </span>
       {revelado ? (
         confirmando ? (
@@ -2826,7 +2827,7 @@ function AgregarReforzar({ comentarioActual, onGuardar }) {
       return (
         <div
           onClick={() => { setTexto(comentarioActual); setAbierto(true); }}
-          style={{ marginTop: 6, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, color: COLORS.ochre, cursor: "pointer" }}
+          style={{ marginTop: 6, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, color: COLORS.ochreTexto, cursor: "pointer" }}
         >
           → Reforzar: {comentarioActual} <span style={{ textDecoration: "underline" }}>editar</span>
         </div>
@@ -2934,7 +2935,7 @@ function CampoEvaluaciones({ alumno, criterio, periodo, instancias, notaAprobaci
             );
           })}
           <button onClick={() => setAgregando((v) => !v)}
-            style={{ padding: "5px 8px", borderRadius: 999, border: `1.5px dashed ${COLORS.ochre}`, background: COLORS.white, color: COLORS.ochre, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0, cursor: "pointer" }}
+            style={{ padding: "5px 8px", borderRadius: 999, border: `1.5px dashed ${COLORS.ochre}`, background: COLORS.white, color: COLORS.ochreTexto, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11.5, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0, cursor: "pointer" }}
           >+ Nueva</button>
         </div>
       )}
@@ -2981,7 +2982,7 @@ function CampoEvaluaciones({ alumno, criterio, periodo, instancias, notaAprobaci
 
       {instancias.length === 0 && !agregando && (
         <button onClick={() => setAgregando(true)}
-          style={{ padding: "6px 12px", borderRadius: 999, border: `1.5px dashed ${COLORS.ochre}`, background: COLORS.white, color: COLORS.ochre, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+          style={{ padding: "6px 12px", borderRadius: 999, border: `1.5px dashed ${COLORS.ochre}`, background: COLORS.white, color: COLORS.ochreTexto, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
         >+ Nueva instancia de evaluación</button>
       )}
 
@@ -3162,7 +3163,7 @@ function FrasesRapidasConducta({ criterio, onGuardarFrase, onGuardarOtra, onEdit
               />
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
                 {mapa[editando.i] !== undefined && (
-                  <span onClick={restaurarEsta} style={{ ...chipBase, color: COLORS.ochre, background: COLORS.white, marginRight: "auto" }}>↺ Restaurar original</span>
+                  <span onClick={restaurarEsta} style={{ ...chipBase, color: COLORS.ochreTexto, background: COLORS.white, marginRight: "auto" }}>↺ Restaurar original</span>
                 )}
                 <span onClick={() => setEditando(null)} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.white, marginLeft: mapa[editando.i] !== undefined ? 0 : "auto" }}>Cancelar</span>
                 <span onClick={guardarEdicion} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
@@ -3427,10 +3428,10 @@ function FilaHistorialCompacta({ ev, onBorrar, onEditar, notaAprobacion }) {
           style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "5px 7px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12, resize: "vertical", marginBottom: 5 }}
         />
         <div style={{ display: "flex", gap: 5, justifyContent: "flex-end" }}>
-          <span onClick={() => { setBorrador(ev.valor); setEditando(false); }} style={{ ...chipBase, fontSize: 10, padding: "2px 7px", color: COLORS.inkSoft, background: COLORS.paperDim }}>Cancelar</span>
+          <span onClick={() => { setBorrador(ev.valor); setEditando(false); }} style={{ ...chipBase, fontSize: 12, padding: "6px 12px", color: COLORS.inkSoft, background: COLORS.paperDim }}>Cancelar</span>
           <span
             onClick={() => { if (borrador.trim()) { onEditar(ev.id, borrador.trim()); setEditando(false); } }}
-            style={{ ...chipBase, fontSize: 10, padding: "2px 7px", color: COLORS.white, background: COLORS.pine }}
+            style={{ ...chipBase, fontSize: 12, padding: "6px 12px", color: COLORS.white, background: COLORS.pine }}
           >
             Guardar
           </span>
@@ -3447,17 +3448,17 @@ function FilaHistorialCompacta({ ev, onBorrar, onEditar, notaAprobacion }) {
       </span>
       {confirmando ? (
         <span style={{ display: "flex", gap: 4 }}>
-          <span onClick={() => onBorrar(ev.id)} style={{ ...chipBase, fontSize: 10, padding: "2px 7px", color: COLORS.white, background: COLORS.rose }}>Sí, borrar</span>
-          <span onClick={() => setConfirmando(false)} style={{ ...chipBase, fontSize: 10, padding: "2px 7px", color: COLORS.inkSoft, background: COLORS.paperDim }}>Cancelar</span>
+          <span onClick={() => onBorrar(ev.id)} style={{ ...chipBase, fontSize: 12, padding: "6px 12px", color: COLORS.white, background: COLORS.rose }}>Sí, borrar</span>
+          <span onClick={() => setConfirmando(false)} style={{ ...chipBase, fontSize: 12, padding: "6px 12px", color: COLORS.inkSoft, background: COLORS.paperDim }}>Cancelar</span>
         </span>
       ) : (
         <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
           {onEditar && (
-            <span onClick={() => { setBorrador(ev.valor); setEditando(true); }} style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 10, fontWeight: 600, color: COLORS.pine, cursor: "pointer" }}>
+            <span onClick={() => { setBorrador(ev.valor); setEditando(true); }} style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12, fontWeight: 600, color: COLORS.pine, cursor: "pointer", padding: "6px 4px" }}>
               editar
             </span>
           )}
-          <span onClick={() => setConfirmando(true)} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 10, color: COLORS.inkSoft, cursor: "pointer" }}>
+          <span onClick={() => setConfirmando(true)} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: COLORS.inkSoft, cursor: "pointer", padding: "6px 4px" }}>
             {fechaCorta(ev.fecha)} · borrar
           </span>
         </span>
@@ -3957,7 +3958,7 @@ function CorreccionMasiva({ alumnos, criteriosInstancias, periodo, instanciasPor
             >{inst.nombre}</button>
           ))}
           <button onClick={() => setAgregando((v) => !v)}
-            style={{ padding: "6px 12px", borderRadius: 999, border: `1.5px dashed ${COLORS.ochre}`, background: COLORS.white, color: COLORS.ochre, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0, cursor: "pointer" }}
+            style={{ padding: "6px 12px", borderRadius: 999, border: `1.5px dashed ${COLORS.ochre}`, background: COLORS.white, color: COLORS.ochreTexto, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0, cursor: "pointer" }}
           >+ Nueva</button>
         </div>
       )}
@@ -4783,7 +4784,7 @@ function PantallaAsistencia({ curso, alumnos, diasCurso, diasClaseConfig, onAlte
               )}
             </div>
             {esDiaConfigurado && (
-              <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 10.5, fontWeight: 600, color: COLORS.ochre, marginTop: 1 }}>
+              <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 10.5, fontWeight: 600, color: COLORS.ochreTexto, marginTop: 1 }}>
                 ● día de clase configurado
               </div>
             )}
@@ -5589,7 +5590,7 @@ function historialCriterioHTML(alumno, criterio, periodo, instancias, notaAproba
         valorTexto += ` / R: <span style="color:${colorNota(ev.recuperatorio.valor, notaAprobacion)};font-weight:700;">${escapeHtml(String(ev.recuperatorio.valor))}</span>`;
       }
     }
-    const comentarioHTML = (incluirComentarios && ev.comentario) ? ` <span style="color:#B07A1F;font-style:italic;">· ${escapeHtml(ev.comentario)}</span>` : "";
+    const comentarioHTML = (incluirComentarios && ev.comentario) ? ` <span style="color:#9A5F1A;font-style:italic;">· ${escapeHtml(ev.comentario)}</span>` : "";
     return `<div class="registro"><span class="registro-fecha">${fechaCorta(ev.fecha)}</span> ${etiqueta}${valorTexto}${comentarioHTML}</div>`;
   }).join("");
 }
@@ -5988,7 +5989,7 @@ function ModalInformesTutores({ colegio, curso, alumnos, criteriosActivos, notaA
         <div style={tarjetaStyle}>
           <div style={tarjetaTituloStyle}>
             Alumnos
-            <span onClick={alternarTodos} style={{ color: COLORS.ochre, textTransform: "none", letterSpacing: 0, fontSize: 12.5, cursor: "pointer" }}>
+            <span onClick={alternarTodos} style={{ color: COLORS.ochreTexto, textTransform: "none", letterSpacing: 0, fontSize: 12.5, cursor: "pointer" }}>
               {seleccion.size === alumnos.length && alumnos.length > 0 ? "Destildar todos" : "Tildar todos"}
             </span>
           </div>
@@ -6761,7 +6762,7 @@ function PantallaHorarioDocente({ colegios, cursosPorColegio, diasClasePorCurso,
                   >
                     <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: COLORS.ink }}>
                       <strong>{NOMBRE_DIA[dia] || dia}</strong>{" "}
-                      <span style={{ fontFamily: "'IBM Plex Mono', monospace", color: COLORS.ochre, fontWeight: 700 }}>
+                      <span style={{ fontFamily: "'IBM Plex Mono', monospace", color: COLORS.ochreTexto, fontWeight: 700 }}>
                         {inicio && fin ? `${inicio}–${fin}` : "sin horario"}
                       </span>
                     </div>
@@ -6920,7 +6921,7 @@ function PantallaAula({ colegio, curso, alumnos, onAgregarAlumno, onBorrarAlumno
           <button
             ref={refHerramientas}
             onClick={() => setHerramientasAbierto(true)}
-            style={{ display: "flex", alignItems: "center", gap: 5, padding: "7px 12px", borderRadius: 999, border: `1.5px solid ${COLORS.ochre}`, background: COLORS.white, color: COLORS.ochre, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, fontWeight: 700, cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}
+            style={{ display: "flex", alignItems: "center", gap: 5, padding: "7px 12px", borderRadius: 999, border: `1.5px solid ${COLORS.ochre}`, background: COLORS.white, color: COLORS.ochreTexto, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, fontWeight: 700, cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}
           >
             <SlidersHorizontal size={14} strokeWidth={2.4} /> Herramientas
           </button>
@@ -7001,7 +7002,7 @@ function PantallaAula({ colegio, curso, alumnos, onAgregarAlumno, onBorrarAlumno
                       <div style={{ position: "relative", zIndex: 126, display: "flex", gap: 8, marginTop: 8 }}>
                         <button
                           onClick={() => { setRecuperatorioAbierto("diciembre"); setMenuRecuperatoriosAbierto(false); setHerramientasAbierto(false); }}
-                          style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: 10, borderRadius: 12, border: `2px solid ${COLORS.ochre}`, background: COLORS.white, color: COLORS.ochre, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, fontWeight: 700, cursor: "pointer", boxShadow: "0 3px 9px rgba(201,138,61,0.14)" }}
+                          style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: 10, borderRadius: 12, border: `2px solid ${COLORS.ochre}`, background: COLORS.white, color: COLORS.ochreTexto, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, fontWeight: 700, cursor: "pointer", boxShadow: "0 3px 9px rgba(201,138,61,0.14)" }}
                         >
                           <CalendarDays size={17} strokeWidth={2.2} color={COLORS.ochre} /> Diciembre
                         </button>
@@ -8810,7 +8811,7 @@ function PantallaCrearPin({ onListo }) {
     <div style={{ minHeight: "100vh", background: COLORS.paper, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
       <style>{`@import url('${FONT_URL}'); * { box-sizing: border-box; }`}</style>
       <div style={{ width: "100%", maxWidth: 320, textAlign: "center" }}>
-        <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, fontWeight: 700, color: COLORS.ochre, letterSpacing: 0.5, marginBottom: 6 }}>CISD</div>
+        <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, fontWeight: 700, color: COLORS.ochreTexto, letterSpacing: 0.5, marginBottom: 6 }}>CISD</div>
         <div style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 600, color: COLORS.pineDark, marginBottom: 6 }}>
           {paso === 1 ? "Creá tu PIN" : "Repetilo para confirmar"}
         </div>
@@ -8899,7 +8900,7 @@ function PantallaPedirPin({ correo, onDesbloqueado }) {
     <div style={{ minHeight: "100vh", background: COLORS.paper, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
       <style>{`@import url('${FONT_URL}'); * { box-sizing: border-box; }`}</style>
       <div style={{ width: "100%", maxWidth: 320, textAlign: "center" }}>
-        <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, fontWeight: 700, color: COLORS.ochre, letterSpacing: 0.5, marginBottom: 6 }}>CISD</div>
+        <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, fontWeight: 700, color: COLORS.ochreTexto, letterSpacing: 0.5, marginBottom: 6 }}>CISD</div>
         <div style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 600, color: COLORS.pineDark, marginBottom: 20 }}>Ingresá tu PIN</div>
         <div style={{ position: "relative" }}>
           <CasillerosPin valor={pin} />
@@ -8952,7 +8953,7 @@ function PantallaLogin() {
     <div style={{ minHeight: "100vh", background: COLORS.paper, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
       <style>{`@import url('${FONT_URL}'); * { box-sizing: border-box; }`}</style>
       <div style={{ width: "100%", maxWidth: 360, textAlign: "center" }}>
-        <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, fontWeight: 700, color: COLORS.ochre, letterSpacing: 0.5, marginBottom: 6 }}>CISD</div>
+        <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, fontWeight: 700, color: COLORS.ochreTexto, letterSpacing: 0.5, marginBottom: 6 }}>CISD</div>
         <div style={{ fontFamily: "'Fraunces', serif", fontSize: 26, fontWeight: 600, color: COLORS.pineDark, marginBottom: 8 }}>
           {enviado ? "Revisá tu correo" : "Ingresá tu correo"}
         </div>
