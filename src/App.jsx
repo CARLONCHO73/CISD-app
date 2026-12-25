@@ -792,6 +792,18 @@ function TourGuiado({ pasos, onCerrar }) {
   );
 }
 
+// Botón redondo y con color para salir de una pantalla (reemplaza al "×" chico).
+function BotonCerrarPantalla({ onClick, tam = 40 }) {
+  return (
+    <span
+      onClick={onClick} role="button" aria-label="Cerrar"
+      style={{ width: tam, height: tam, borderRadius: "50%", background: COLORS.rose, color: COLORS.white, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0, boxShadow: "0 2px 6px rgba(0,0,0,0.25)" }}
+    >
+      <X size={Math.round(tam * 0.55)} strokeWidth={2.6} />
+    </span>
+  );
+}
+
 function EncabezadoNav({ eyebrow, titulo, subtitulo, accion, onAyuda, partes }) {
   return (
     <div style={{ background: COLORS.pineDark, padding: "10px 18px 10px 18px", color: COLORS.white, position: "relative" }}>
@@ -1167,13 +1179,13 @@ function FilaEntidad({ Icono, titulo, subtitulo, onAbrir, onRenombrar, onElimina
           style={{ flex: 1, minWidth: 0, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: "6px 8px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14 }}
         />
         <span
-          onClick={() => { if (valor.trim()) { onRenombrar(valor.trim()); setModo("normal"); } }}
-          style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}
-        >Guardar</span>
-        <span
           onClick={() => { setValor(titulo); setModo("normal"); }}
           style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.paperDim }}
         >Cancelar</span>
+        <span
+          onClick={() => { if (valor.trim()) { onRenombrar(valor.trim()); setModo("normal"); } }}
+          style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}
+        >Guardar</span>
       </div>
     );
   }
@@ -1340,9 +1352,9 @@ function FilaCurso({ Icono, titulo, materia, subtitulo, onAbrir, onRenombrar, on
           onKeyDown={(e) => { if (e.key === "Enter") guardar(); }}
           style={{ border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: "6px 8px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14 }}
         />
-        <div style={{ display: "flex", gap: 6 }}>
-          <span onClick={guardar} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
+        <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
           <span onClick={() => { setValorNombre(titulo); setValorMateria(materia || ""); setModo("normal"); }} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.paperDim }}>Cancelar</span>
+          <span onClick={guardar} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
         </div>
       </div>
     );
@@ -1711,9 +1723,9 @@ function EditarCriterioForm({ criterio, onGuardar, onCancelar }) {
           )}
         </>
       )}
-      <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-        <button onClick={guardar} style={{ padding: "7px 14px", borderRadius: 999, border: "none", background: COLORS.pine, color: COLORS.white, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, fontWeight: 500, cursor: "pointer" }}>Guardar</button>
+      <div style={{ display: "flex", gap: 6, marginTop: 10, justifyContent: "flex-end" }}>
         <button onClick={onCancelar} style={{ padding: "7px 14px", borderRadius: 999, border: `1px solid ${COLORS.line}`, background: COLORS.white, color: COLORS.inkSoft, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, fontWeight: 500, cursor: "pointer" }}>Cancelar</button>
+        <button onClick={guardar} style={{ padding: "7px 14px", borderRadius: 999, border: "none", background: COLORS.pine, color: COLORS.white, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12.5, fontWeight: 500, cursor: "pointer" }}>Guardar</button>
       </div>
     </div>
   );
@@ -2709,14 +2721,14 @@ function FilaHistorial({ ev, etiqueta, revelado, onLongPress, onBorrar, onEditar
           value={borrador} onChange={(e) => setBorrador(e.target.value)} autoFocus rows={2}
           style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "6px 8px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, resize: "vertical", marginBottom: 6 }}
         />
-        <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+          <span onClick={() => { setBorrador(ev.valor); setEditando(false); }} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.paperDim }}>Cancelar</span>
           <span
             onClick={() => { if (borrador.trim()) { onEditar(ev.id, borrador.trim()); setEditando(false); } }}
             style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}
           >
             Guardar
           </span>
-          <span onClick={() => { setBorrador(ev.valor); setEditando(false); }} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.paperDim }}>Cancelar</span>
         </div>
       </div>
     );
@@ -2830,12 +2842,12 @@ function AgregarReforzar({ comentarioActual, onGuardar }) {
         onKeyDown={(e) => { if (e.key === "Enter") { onGuardar(texto.trim()); setAbierto(false); } }}
         style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "6px 8px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, marginBottom: 6 }}
       />
-      <div style={{ display: "flex", gap: 6 }}>
-        <span onClick={() => { onGuardar(texto.trim()); setAbierto(false); }} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
-        <span onClick={() => setAbierto(false)} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.white }}>Cancelar</span>
+      <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
         {comentarioActual && (
-          <span onClick={() => { onGuardar(""); setAbierto(false); }} style={{ ...chipBase, color: COLORS.rose, background: COLORS.white }}>Quitar</span>
+          <span onClick={() => { onGuardar(""); setAbierto(false); }} style={{ ...chipBase, color: COLORS.rose, background: COLORS.white, marginRight: "auto" }}>Quitar</span>
         )}
+        <span onClick={() => setAbierto(false)} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.white, marginLeft: comentarioActual ? 0 : "auto" }}>Cancelar</span>
+        <span onClick={() => { onGuardar(texto.trim()); setAbierto(false); }} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
       </div>
     </div>
   );
@@ -2930,9 +2942,9 @@ function CampoEvaluaciones({ alumno, criterio, periodo, instancias, notaAprobaci
             onKeyDown={(e) => { if (e.key === "Enter") confirmarEditarInstancia(); }}
             style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "6px 8px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, marginBottom: 6 }}
           />
-          <div style={{ display: "flex", gap: 6 }}>
-            <span onClick={confirmarEditarInstancia} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
+          <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
             <span onClick={() => setAccion(null)} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.white }}>Cancelar</span>
+            <span onClick={confirmarEditarInstancia} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
           </div>
         </div>
       )}
@@ -3131,11 +3143,11 @@ function FrasesRapidasConducta({ criterio, onGuardarFrase, onGuardarOtra, onEdit
                 style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "8px 10px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: COLORS.ink, marginBottom: 8, background: COLORS.white }}
               />
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-                <span onClick={guardarEdicion} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
-                <span onClick={() => setEditando(null)} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.white }}>Cancelar</span>
                 {mapa[editando.i] !== undefined && (
-                  <span onClick={restaurarEsta} style={{ ...chipBase, color: COLORS.ochre, background: COLORS.white }}>↺ Restaurar original</span>
+                  <span onClick={restaurarEsta} style={{ ...chipBase, color: COLORS.ochre, background: COLORS.white, marginRight: "auto" }}>↺ Restaurar original</span>
                 )}
+                <span onClick={() => setEditando(null)} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.white, marginLeft: mapa[editando.i] !== undefined ? 0 : "auto" }}>Cancelar</span>
+                <span onClick={guardarEdicion} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
               </div>
             </div>
           )}
@@ -3396,14 +3408,14 @@ function FilaHistorialCompacta({ ev, onBorrar, onEditar, notaAprobacion }) {
           value={borrador} onChange={(e) => setBorrador(e.target.value)} autoFocus rows={2}
           style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "5px 7px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12, resize: "vertical", marginBottom: 5 }}
         />
-        <div style={{ display: "flex", gap: 5 }}>
+        <div style={{ display: "flex", gap: 5, justifyContent: "flex-end" }}>
+          <span onClick={() => { setBorrador(ev.valor); setEditando(false); }} style={{ ...chipBase, fontSize: 10, padding: "2px 7px", color: COLORS.inkSoft, background: COLORS.paperDim }}>Cancelar</span>
           <span
             onClick={() => { if (borrador.trim()) { onEditar(ev.id, borrador.trim()); setEditando(false); } }}
             style={{ ...chipBase, fontSize: 10, padding: "2px 7px", color: COLORS.white, background: COLORS.pine }}
           >
             Guardar
           </span>
-          <span onClick={() => { setBorrador(ev.valor); setEditando(false); }} style={{ ...chipBase, fontSize: 10, padding: "2px 7px", color: COLORS.inkSoft, background: COLORS.paperDim }}>Cancelar</span>
         </div>
       </div>
     );
@@ -3893,7 +3905,7 @@ function CorreccionMasiva({ alumnos, criteriosInstancias, periodo, instanciasPor
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <span onClick={tocarListo} style={{ cursor: "pointer", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13.5, fontWeight: 700, color: COLORS.ochreSoft }}>Listo ✓</span>
-            <span onClick={onCerrar} style={{ cursor: "pointer", fontSize: 20 }}>×</span>
+            <BotonCerrarPantalla onClick={onCerrar} />
           </div>
         </div>
         <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: COLORS.ochreSoft, marginTop: 4 }}>
@@ -3945,9 +3957,9 @@ function CorreccionMasiva({ alumnos, criteriosInstancias, periodo, instanciasPor
             onKeyDown={(e) => { if (e.key === "Enter") confirmarEditarInstancia(); }}
             style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "6px 8px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, marginBottom: 6 }}
           />
-          <div style={{ display: "flex", gap: 6 }}>
-            <span onClick={confirmarEditarInstancia} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
+          <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
             <span onClick={() => setAccion(null)} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.white }}>Cancelar</span>
+            <span onClick={confirmarEditarInstancia} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
           </div>
         </div>
       )}
@@ -4500,7 +4512,7 @@ function CalendarioAsistencia({ fechaInicial, diasCurso, diasClaseConfig, onSele
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "'Fraunces', serif", fontSize: 18, fontWeight: 600 }}>
             <CalendarDays size={17} strokeWidth={2.2} /> Calendario
           </div>
-          <span onClick={onCerrar} style={{ cursor: "pointer", fontSize: 20 }}>×</span>
+          <BotonCerrarPantalla onClick={onCerrar} />
         </div>
 
         <div style={{ padding: "14px 16px 18px 16px" }}>
@@ -4724,7 +4736,7 @@ function PantallaAsistencia({ curso, alumnos, diasCurso, diasClaseConfig, onAlte
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
             <BotonMenuAyuda onAyuda={() => setTourActivo(true)} />
-            <span onClick={onCerrar} style={{ cursor: "pointer", fontSize: 20 }}>×</span>
+            <BotonCerrarPantalla onClick={onCerrar} />
           </div>
         </div>
       </div>
@@ -4910,10 +4922,10 @@ function PantallaAsistencia({ curso, alumnos, diasCurso, diasClaseConfig, onAlte
             autoFocus
             style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: "8px 10px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13.5, resize: "vertical" }}
           />
-          <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap", alignItems: "center" }}>
+            {(noTrabajado || sinClaseParcial) && <span onClick={quitarMotivo} style={{ ...chipBase, color: COLORS.white, background: COLORS.rose, padding: "8px 14px", marginRight: "auto" }}>Quitar marca</span>}
+            <span onClick={() => setMotivoAbierto(false)} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.paperDim, padding: "8px 14px", marginLeft: (noTrabajado || sinClaseParcial) ? 0 : "auto" }}>Cancelar</span>
             <span onClick={confirmarMotivo} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine, padding: "8px 14px" }}>Guardar</span>
-            {(noTrabajado || sinClaseParcial) && <span onClick={quitarMotivo} style={{ ...chipBase, color: COLORS.white, background: COLORS.rose, padding: "8px 14px" }}>Quitar marca</span>}
-            <span onClick={() => setMotivoAbierto(false)} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.paperDim, padding: "8px 14px" }}>Cancelar</span>
           </div>
         </ModalConfirmacion>
       )}
@@ -4982,7 +4994,7 @@ function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaA
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <BotonMenuAyuda onAyuda={() => setTourActivo(true)} />
-            <span onClick={onCerrar} style={{ cursor: "pointer", fontSize: 20 }}>×</span>
+            <BotonCerrarPantalla onClick={onCerrar} />
           </div>
         </div>
         <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: COLORS.ochreSoft, marginTop: 4 }}>
@@ -5085,7 +5097,7 @@ function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaA
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   <span onClick={() => setMenuExtra({ ...menuExtra, modo: "editar" })} style={{ ...chipBase, color: COLORS.pineDark, background: "#EDE7D6" }}>Editar</span>
                   <span onClick={() => setMenuExtra({ ...menuExtra, modo: "borrar" })} style={{ ...chipBase, color: COLORS.white, background: COLORS.rose }}>Borrar</span>
-                  <span onClick={() => setMenuExtra(null)} style={{ marginLeft: "auto", padding: "4px 8px", fontSize: 20, color: COLORS.inkSoft, cursor: "pointer", lineHeight: 1 }} aria-label="Cerrar">×</span>
+                  <span style={{ marginLeft: "auto" }}><BotonCerrarPantalla onClick={() => setMenuExtra(null)} tam={36} /></span>
                 </div>
               </>
             )}
@@ -5098,9 +5110,9 @@ function PantallaRecuperatorio({ instancia, curso, alumnos: alumnosCrudos, notaA
                   onKeyDown={(e) => { if (e.key === "Enter" && menuExtra.borrador.trim()) { onEditarExtra(menuExtra.id, menuExtra.borrador.trim()); setMenuExtra(null); } }}
                   style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${COLORS.pineDark}`, borderRadius: 10, padding: "10px 12px", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14.5, color: COLORS.ink, marginBottom: 10 }}
                 />
-                <div style={{ display: "flex", gap: 8 }}>
-                  <span onClick={() => { if (menuExtra.borrador.trim()) { onEditarExtra(menuExtra.id, menuExtra.borrador.trim()); setMenuExtra(null); } }} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
+                <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
                   <span onClick={() => setMenuExtra(null)} style={{ ...chipBase, color: COLORS.inkSoft, background: COLORS.paperDim }}>Cancelar</span>
+                  <span onClick={() => { if (menuExtra.borrador.trim()) { onEditarExtra(menuExtra.id, menuExtra.borrador.trim()); setMenuExtra(null); } }} style={{ ...chipBase, color: COLORS.white, background: COLORS.pine }}>Guardar</span>
                 </div>
               </>
             )}
@@ -6406,15 +6418,15 @@ function PantallaNotas({ colegios, cursosPorColegio, notas, onAgregarNota, onEdi
                     autoFocus
                     style={{ width: "100%", border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: 8, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13.5, color: COLORS.ink, resize: "vertical", marginBottom: 6 }}
                   />
-                  <div style={{ display: "flex", gap: 12 }}>
+                  <div style={{ display: "flex", gap: 16, justifyContent: "flex-end" }}>
+                    <span onClick={() => setEditandoId(null)} style={{ cursor: "pointer", color: COLORS.inkSoft, fontSize: 13, fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 600 }}>
+                      Cancelar
+                    </span>
                     <span
                       onClick={() => { if (textoEdicion.trim()) { onEditarNota(n.id, textoEdicion.trim()); setEditandoId(null); } }}
                       style={{ cursor: "pointer", color: COLORS.pine, fontSize: 13, fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 600 }}
                     >
                       Guardar
-                    </span>
-                    <span onClick={() => setEditandoId(null)} style={{ cursor: "pointer", color: COLORS.inkSoft, fontSize: 13, fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 600 }}>
-                      Cancelar
                     </span>
                   </div>
                 </>
@@ -6762,7 +6774,12 @@ function PantallaHorarioDocente({ colegios, cursosPorColegio, diasClasePorCurso,
                 </div>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 10, justifyContent: "flex-end" }}>
+                {editandoIndice !== null && (
+                  <span onClick={cancelarEdicion} style={{ cursor: "pointer", color: COLORS.inkSoft, fontSize: 12.5, fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 600 }}>
+                    Cancelar
+                  </span>
+                )}
                 <button
                   onClick={guardarBloque}
                   disabled={!nuevoInicio || !nuevoFin}
@@ -6774,11 +6791,6 @@ function PantallaHorarioDocente({ colegios, cursosPorColegio, diasClasePorCurso,
                 >
                   {editandoIndice !== null ? "Guardar cambios" : "Agregar"}
                 </button>
-                {editandoIndice !== null && (
-                  <span onClick={cancelarEdicion} style={{ cursor: "pointer", color: COLORS.inkSoft, fontSize: 12.5, fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 600 }}>
-                    Cancelar
-                  </span>
-                )}
               </div>
               <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11, color: COLORS.inkSoft, marginTop: 8 }}>
                 Podés agregar varios bloques el mismo día para este curso (por ejemplo, dos módulos separados).
