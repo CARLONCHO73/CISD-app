@@ -3402,8 +3402,8 @@ function TablaNotasOficiales({ notas, notaAprobacion, onCambiar, columnas = COLU
                 width: "100%", boxSizing: "border-box", textAlign: "center", border: "none",
                 borderTop: `1px solid ${LINEA_PLANILLA}`, borderLeft: idx > 0 ? `1px solid ${LINEA_PLANILLA}` : "none", background,
                 fontFamily: "'IBM Plex Mono', monospace", fontSize: esClave ? 15.5 : 13.5,
-                fontWeight: esCalculada ? 500 : 700, fontStyle: esCalculada ? "italic" : "normal",
-                color: esCalculada ? COLORS.inkSoft : color,
+                fontWeight: 700, fontStyle: esCalculada ? "italic" : "normal",
+                color,
                 padding: esClave ? "5px 1px" : "6px 1px", minWidth: 0,
               }}
             />
