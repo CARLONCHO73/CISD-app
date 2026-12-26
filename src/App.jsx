@@ -4180,8 +4180,8 @@ function CeldaNotaOficial({ valor, tipo, notaAprobacion, onIntentarCambiar, calc
         width: "100%", boxSizing: "border-box", textAlign: "center", border: "none",
         borderTop: `1px solid ${LINEA_PLANILLA}`, borderLeft: `1px solid ${LINEA_PLANILLA}`, background,
         fontFamily: "'IBM Plex Mono', monospace", fontSize: (tipo === "cuat" || tipo === "nota") ? 15 : 13,
-        fontWeight: calculado && !editando ? 500 : 700, fontStyle: calculado && !editando ? "italic" : "normal",
-        color: calculado && !editando ? COLORS.inkSoft : color,
+        fontWeight: 700, fontStyle: calculado && !editando ? "italic" : "normal",
+        color,
         height: 31, padding: "0 2px", minWidth: 0, cursor: soloLectura ? "default" : "text",
         contentVisibility: "auto", containIntrinsicSize: "auto 31px",
       }}
@@ -5194,6 +5194,12 @@ function PantallaPlanillaNotas({ colegio, curso, alumnos, notaAprobacion, onCamb
   const [menuDescargaAbierto, setMenuDescargaAbierto] = useState(false);
   const [compartidoEn, setCompartidoEn] = useState(null);
   const [compartiendo, setCompartiendo] = useState(false);
+  const [avisoCompartir, setAvisoCompartir] = useState(null); // "ok" | "error" | null
+  useEffect(() => {
+    if (!avisoCompartir) return;
+    const t = setTimeout(() => setAvisoCompartir(null), 3000);
+    return () => clearTimeout(t);
+  }, [avisoCompartir]);
   const [membrete, setMembrete] = useState(null);
   const [profesorNombre, setProfesorNombre] = useState(null);
 
@@ -5279,7 +5285,9 @@ function PantallaPlanillaNotas({ colegio, curso, alumnos, notaAprobacion, onCamb
       { onConflict: "materia_id" }
     );
     setCompartiendo(false);
+    if (error) setAvisoCompartir("error");
     if (!error) {
+      setAvisoCompartir("ok");
       setCompartidoEn(new Date().toISOString());
       if (colegio.institucionalId) {
         marcarPlanillaCompartida(colegio.institucionalId);
@@ -5309,6 +5317,31 @@ function PantallaPlanillaNotas({ colegio, curso, alumnos, notaAprobacion, onCamb
 
   return (
     <div style={{ position: "fixed", inset: 0, background: COLORS.paper, zIndex: 65, display: "flex", flexDirection: "column" }}>
+      {avisoCompartir && (
+        <div
+          onClick={() => setAvisoCompartir(null)}
+          role="status"
+          style={{
+            position: "absolute", top: 12, left: 12, right: 12, zIndex: 10, display: "flex", alignItems: "center", gap: 12,
+            padding: "14px 16px", borderRadius: 14, cursor: "pointer",
+            background: avisoCompartir === "ok" ? "#2E7D46" : "#C0392B",
+            border: `3px solid ${avisoCompartir === "ok" ? "#1F5A32" : "#8E2A20"}`,
+            boxShadow: "0 4px 14px rgba(0,0,0,0.3)",
+          }}
+        >
+          <div style={{ width: 40, height: 40, borderRadius: "50%", background: "#fff", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 800, color: avisoCompartir === "ok" ? "#2E7D46" : "#C0392B", fontFamily: "'IBM Plex Sans', sans-serif" }}>
+            {avisoCompartir === "ok" ? "✓" : "✕"}
+          </div>
+          <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", color: "#fff" }}>
+            <div style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.25 }}>
+              {avisoCompartir === "ok" ? "Planilla compartida" : "No se pudo compartir"}
+            </div>
+            {avisoCompartir === "error" && (
+              <div style={{ fontSize: 15, marginTop: 3, lineHeight: 1.35 }}>Revisá tu conexión y probá de nuevo.</div>
+            )}
+          </div>
+        </div>
+      )}
       <div style={{ background: COLORS.pineDark, color: COLORS.white, padding: "10px 18px 12px 18px", position: "relative" }}>
         <div style={{ position: "absolute", top: 8, right: 12 }}>
           <BotonMenuAyuda onAyuda={() => {}} /* Tutorial temporalmente desactivado en esta pantalla */ />
